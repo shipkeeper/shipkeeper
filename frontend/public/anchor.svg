@@ -1,0 +1,12 @@
+<!--
+  Icône Anchor de Lucide (lucide-react 1.61.0), https://lucide.dev/icons/anchor
+  ISC License, Copyright (c) 2026 Lucide Icons and Contributors. Texte complet : https://lucide.dev/license
+  Couleur de trait : token color-amber (frontend/src/index.css), en dur car currentColor serait
+  invisible dans un onglet sombre.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ef9f27" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 6v16" />
+  <path d="m19 13 2-1a9 9 0 0 1-18 0l2 1" />
+  <path d="M9 11h6" />
+  <circle cx="12" cy="4" r="2" />
+</svg>

@@ -1,0 +1,318 @@
+{
+  "app": {
+    "loading": "Loading..."
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "logs": "Logs",
+    "settings": "Settings",
+    "admin": "Admin",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "main": "Main navigation"
+  },
+  "actions": {
+    "scout": "Scout",
+    "scoutAll": "All",
+    "scouting": "Scouting...",
+    "hoist": "Hoist",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "close": "Close",
+    "save": "Save",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copy failed",
+    "recheckNow": "Recheck now"
+  },
+  "status": {
+    "upToDate": "Up to date",
+    "tagUnchanged": "Tag unchanged",
+    "tagUnchangedHint": "A newer version may exist",
+    "updateAvailable": "Update available",
+    "error": "Error",
+    "untracked": "Untracked",
+    "anchorCheck": "Anchor check",
+    "anchorLost": "Anchor lost",
+    "localUnresolved": "Local unavailable",
+    "pendingScan": "Pending first scout"
+  },
+  "fleetState": {
+    "scanning": "Scouting in progress",
+    "error": "Error: Portainer unavailable or a stack in error",
+    "updatesAvailable_one": "{{count}} stack to hoist",
+    "updatesAvailable_other": "{{count}} stacks to hoist",
+    "fleetAtAnchor": "Fleet at anchor: all stacks are up to date"
+  },
+  "dashboard": {
+    "firstRun": "ShipKeeper has not yet analyzed your infrastructure.",
+    "firstRunCta": "Run a first scout to discover your stacks.",
+    "noStacks": "No stacks found",
+    "stacksReadFailed": "Unable to read this environment's stacks from Portainer (unreachable or access denied). No update can be shown.",
+    "noStacksHint": "Make sure Portainer is connected and stacks are deployed.",
+    "environments": "Environments",
+    "allEnvironments": "All environments",
+    "stacksCount": "{{count}} stack(s)",
+    "lastScan": "Last scan: {{date}}",
+    "noLastScan": "Never scanned",
+    "summaryTotal": "Total",
+    "summaryUpToDate": "Up to date",
+    "summaryUpdates": "Updates",
+    "summaryErrors": "Errors",
+    "summaryUntracked": "Untracked"
+  },
+  "stack": {
+    "excluded": "Excluded",
+    "thisStack": "This stack",
+    "servicesCount": "{{count}} service(s)",
+    "aiSummary": "AI summary",
+    "excludedUpdateNotice": "This stack cannot be updated via ShipKeeper.",
+    "builtLocally": "Built locally",
+    "registryAbsent": "Not in the registry, or private image",
+    "notManaged": "Not managed by Portainer",
+    "digestPinned": "Pinned by digest",
+    "verifiedViaDockerHub": "Verified via Docker Hub",
+    "fetchError": {
+      "rateLimited": "Registry rate limit reached - retry after {{time}}",
+      "rateLimitedRetrying": "Registry rate limit reached - retry in progress",
+      "rateLimitedLastData": "Rate limited, data from {{date}}",
+      "rateLimitedLastDataUndated": "Rate limited, last known data",
+      "failedLastData": "Registry unreachable, data from {{date}}",
+      "failedLastDataUndated": "Registry unreachable, last known data",
+      "failed": "Registry unreachable or failing - retry at the next scouting",
+      "registry": "Access denied by the registry - check the image or the credentials",
+      "redirectRefused": "Redirect refused for security - the registry points to another address, nothing is sent there"
+    },
+    "recheckInProgress": "A recheck is already in progress for this image",
+    "recheckError": "Recheck failed - try again in a moment"
+  },
+  "scan": {
+    "inProgress": "Scouting",
+    "nextScan": "Next scan",
+    "stacksScanned": "Stacks scanned",
+    "updatesFound": "Updates found",
+    "errors": "Errors",
+    "envsOffline": "Environments offline",
+    "fleetAtAnchor": "Fleet at anchor",
+    "updatesIdentified": "{{count}} update(s) identified",
+    "timestamp": "Scanned at"
+  },
+  "deploy": {
+    "inProgress": "Deployment in progress",
+    "notified": "You will be notified when complete",
+    "shipkeeperWarning": "This stack will redeploy ShipKeeper itself.",
+    "stackAnchored": "Stack anchored",
+    "craneActive": "Hoisting containers...",
+    "lateRunning": "Deployment in progress",
+    "multiServiceWarning": "Hoisting will redeploy all services in this stack.",
+    "successToast": "{{name}} anchored successfully",
+    "errorToast": "Hoisting {{name}} failed",
+    "statusUnknown": "Status unknown",
+    "statusUnknownToast": "Unable to track hoisting {{name}}: check the stack's status",
+    "resultToast": {
+      "E009": "Hoisting {{name}}: Portainer finished, but the new image is not confirmed on every container. Check the stack.",
+      "E018": "Hoisting {{name}} cancelled: the stack could not be read from Portainer. Nothing was sent.",
+      "E019": "Hoisting {{name}} cancelled: the stack is deployed from Git. Redeploy it from Portainer.",
+      "E020": "Hoisting {{name}} refused: the stack is excluded, manual update required. Nothing was sent.",
+      "E021": "Hoisting {{name}} refused: locally built image, the pull would fail. Nothing was sent.",
+      "E024": "Hoisting {{name}} failed: Portainer reports a deployment error. See Portainer for details.",
+      "E025": "Hoisting {{name}} refused: a deployment is already running in Portainer. Try again once it ends.",
+      "E027": "Hoisting {{name}}: result unknown. Check the stack in Portainer.",
+      "E028": "Hoisting {{name}} failed: an updated container stopped."
+    },
+    "stillRunningToast": "Hoisting {{name}} still running on the server: result in the logs and by notification.",
+    "interruptedToast": "Hoisting {{name}} interrupted before sending: nothing was changed."
+  },
+  "settings": {
+    "title": "Settings",
+    "readOnlyOperator": "Restricted to operators and admins",
+    "readOnlyAdmin": "Restricted to admins",
+    "scheduler": {
+      "title": "Scheduler",
+      "cronLabel": "Cron expression",
+      "cronHint": "Ex: 0 23 * * 0 = every Sunday at 11pm"
+    },
+    "staleRecheck": {
+      "title": "Anchor check",
+      "maxAttemptsLabel": "Max attempts before giving up",
+      "hint": "Number of cycles (every 5 min) before a digest stuck in anchor check switches to \"Anchor lost\"."
+    },
+    "connection": {
+      "title": "Connections",
+      "portainer": "Portainer",
+      "ntfy": "ntfy",
+      "dockerhub": "Docker Hub",
+      "llm": "LLM",
+      "airflow": "Airflow",
+      "connected": "Connected",
+      "error": "Error",
+      "notConfigured": "Not configured",
+      "statusRequiresOperator": "Connection status is visible from the operator role upwards.",
+      "setupModal": {
+        "trigger": "Configure",
+        "instructions": "Set these variables in your .env file or docker-compose.yml, then restart ShipKeeper (variables are only read at startup).",
+        "docsLink": "View documentation",
+        "ntfyTokenNote": "NTFY_TOKEN is optional (ntfy server with access control). It only needs write permission on the topic: a missing permission shows up when sending, not in the status.",
+        "ok": "OK"
+      }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "ntfyEnabled": "Enable ntfy notifications"
+    },
+    "llm": {
+      "title": "AI Integration",
+      "configuredViaEnv": "LLM configuration is done via environment variables (LLM_PLATFORM, LLM_MODEL, LLM_API_KEY)."
+    },
+    "logs": {
+      "title": "Log retention",
+      "retentionLabel": "Keep for",
+      "days": "days"
+    },
+    "language": {
+      "title": "Language"
+    }
+  },
+  "logs": {
+    "filterAll": "All",
+    "filterScan": "Scans",
+    "filterDeploy": "Deploys",
+    "filterEnvironment": "Filter by environment",
+    "filterStack": "Filter by stack",
+    "filterActor": "Filter by user",
+    "allEnvironments": "All environments",
+    "allStacks": "All stacks",
+    "allActors": "All users",
+    "actorScheduler": "Scheduler",
+    "actorSystem": "System",
+    "actorUnavailable": "Author unavailable",
+    "purge": "Purge",
+    "purging": "Purging...",
+    "purgeResult": "{{deleted}} entry/entries deleted before {{before}}",
+    "purgeConfirmTitle": "Purge logs",
+    "purgeConfirmBody": "Delete all logs? This action cannot be undone.",
+    "empty": "No logs",
+    "loadMore": "Load {{count}} more entries",
+    "status": {
+      "success": "Success",
+      "completed": "Completed",
+      "error": "Error",
+      "unknown": "Unknown",
+      "interrupted": "Interrupted",
+      "queued": "Queued",
+      "running": "Running",
+      "deploying": "Deploying",
+      "verifying": "Verifying"
+    }
+  },
+  "admin": {
+    "title": "Admin",
+    "manageUsers": "Manage users",
+    "users": "Users",
+    "createUser": "Create user",
+    "creating": "Creating...",
+    "role": "Role",
+    "createdAt": "Created",
+    "actions": "Actions",
+    "delete": "Delete",
+    "you": "You",
+    "sessions": "Active sessions",
+    "sessionCreated": "Created",
+    "sessionExpires": "Expires",
+    "revoke": "Revoke",
+    "noSessions": "No active sessions",
+    "confirmCredentialsChange": {
+      "title": "Confirm this change?",
+      "body": "This user will be logged out within 15 minutes at most."
+    },
+    "resetPassword": {
+      "action": "Reset password",
+      "title": "Reset password",
+      "body": "This user will be logged out of all their active sessions."
+    },
+    "error": {
+      "usernameExists": "This username is already taken."
+    }
+  },
+  "errors": {
+    "generic": "An error occurred. Check the logs for more details.",
+    "unknown": "Unknown error"
+  },
+  "auth": {
+    "username": "Username",
+    "password": "Password",
+    "submit": "Sign in",
+    "logout": "Sign out",
+    "externalTlsWarning": "EXTERNAL_TLS_ENABLED is not configured - authentication cookies are not marked Secure, and CSP/HSTS hardening stays relaxed for HTTP-direct compatibility. If ShipKeeper is served over HTTPS, set EXTERNAL_TLS_ENABLED=true.",
+    "error": {
+      "invalid": "Invalid credentials.",
+      "generic": "An error occurred. Please try again."
+    },
+    "setup": {
+      "welcome": "Welcome to ShipKeeper",
+      "description": "Create the administrator account to start ShipKeeper.",
+      "begin": "Get started",
+      "createAdmin": "Create administrator",
+      "passwordConfirm": "Confirm password",
+      "token": "Setup token",
+      "tokenHelp": "Printed in the container logs at startup (docker logs). Prefilled if you opened the link from the logs.",
+      "success": "Administrator created",
+      "redirecting": "Redirecting to login...",
+      "error": {
+        "passwordMismatch": "Passwords do not match.",
+        "passwordTooShort": "Password must be at least 8 characters.",
+        "generic": "An error occurred while creating the account.",
+        "tokenMissing": "Setup token missing: copy it from the container logs (docker logs).",
+        "tokenFormat": "Invalid setup token: it is 64 characters long (digits and letters a to f).",
+        "validation": "Rejected by the server: username of at most 64 characters, password of at least 8 characters, complete token.",
+        "tokenRejected": "Token rejected: it is wrong or has expired. If it has expired, restart the ShipKeeper container to get a new one, then read its logs again.",
+        "alreadyCompleted": "Setup is already complete: sign in with the existing administrator account.",
+        "rateLimited": "Too many attempts: try again in 15 minutes."
+      }
+    }
+  },
+  "theme": {
+    "toggleDark": "Switch to dark mode",
+    "toggleLight": "Switch to light mode"
+  },
+  "account": {
+    "title": "My account",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "submit": "Change password",
+    "confirmChange": {
+      "title": "Confirm password change?",
+      "body": "You will be logged out of all your sessions, including this one. You will need to sign in again with your new password."
+    },
+    "error": {
+      "invalidCurrentPassword": "Current password is incorrect."
+    }
+  },
+  "portainer": {
+    "banner": {
+      "unreachable": "Portainer is unreachable. Hoisting is disabled; ShipKeeper rechecks the connection automatically.",
+      "authFailed": "Portainer rejects ShipKeeper's authentication. Update your credentials in your .env or docker-compose, then redeploy. Hoisting is disabled.",
+      "tooOld": "Portainer {{version}} detected, minimum required version {{minimum}}. Hoisting is disabled.",
+      "lastCheck": "Last check: {{time}}",
+      "unmaintained": "Portainer {{version}} is no longer maintained by its vendor (end of support). Maintained versions: {{lines}}. Hoisting remains available."
+    },
+    "hoistDisabled": {
+      "unreachable": "Hoisting disabled: Portainer is unreachable.",
+      "authFailed": "Hoisting disabled: Portainer rejects authentication.",
+      "tooOld": "Hoisting disabled: Portainer {{version}} detected, minimum required version {{minimum}}.",
+      "gitManaged": "Stack deployed from Git: redeploy it from Portainer",
+      "excluded": "Excluded stack: manual update required",
+      "deploying": "A hoist is already in progress for this stack",
+      "unmanaged": "Stack not managed by Portainer: nothing to redeploy",
+      "localBuild": "Locally built image: hoisting would fail while pulling. Add pull_policy: build to the service or redeploy from Portainer."
+    },
+    "hoistBlockedToast": "Hoisting {{name}} refused: Portainer is not available for a redeploy.",
+    "hoistExcludedToast": "Hoisting {{name}} refused: this stack is excluded, manual update required.",
+    "hoistRegistryAbsentWarning": "An image is not in the registry, or is private: the hoist will fail if Portainer cannot access it.",
+    "hoistNothingToHoistToast": "Hoisting {{name}} refused: no update to apply. Nothing was sent.",
+    "hoistLocalBuildToast": "Hoisting {{name}} refused: locally built image, the pull would fail. Add pull_policy: build to the service or redeploy from Portainer.",
+    "hoistReadFailedToast": "Hoisting {{name}} cancelled: the stack could not be read, nothing was sent to Portainer",
+    "hoistFailedToast": "Hoisting {{name}} could not be started, check the logs"
+  }
+}

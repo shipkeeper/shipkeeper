@@ -1,0 +1,318 @@
+{
+  "app": {
+    "loading": "Chargement..."
+  },
+  "nav": {
+    "dashboard": "Tableau de bord",
+    "logs": "Logs",
+    "settings": "Paramètres",
+    "admin": "Administration",
+    "collapse": "Réduire la sidebar",
+    "expand": "Étendre la sidebar",
+    "main": "Navigation principale"
+  },
+  "actions": {
+    "scout": "Sonder",
+    "scoutAll": "Tous",
+    "scouting": "Sondage en cours...",
+    "hoist": "Hisser",
+    "confirm": "Confirmer",
+    "cancel": "Annuler",
+    "retry": "Réessayer",
+    "close": "Fermer",
+    "save": "Enregistrer",
+    "copy": "Copier",
+    "copied": "Copié",
+    "copyFailed": "Échec de la copie",
+    "recheckNow": "Revérifier maintenant"
+  },
+  "status": {
+    "upToDate": "À jour",
+    "tagUnchanged": "Tag inchangé",
+    "tagUnchangedHint": "Une version plus récente peut exister",
+    "updateAvailable": "Mise à jour",
+    "error": "Erreur",
+    "untracked": "Non surveillée",
+    "anchorCheck": "Contrôle d'ancrage",
+    "anchorLost": "Ancre perdue",
+    "localUnresolved": "Local indisponible",
+    "pendingScan": "En attente du premier sondage"
+  },
+  "fleetState": {
+    "scanning": "Sondage en cours",
+    "error": "Erreur : Portainer inaccessible ou stack en erreur",
+    "updatesAvailable_one": "{{count}} stack à hisser",
+    "updatesAvailable_other": "{{count}} stacks à hisser",
+    "fleetAtAnchor": "Flotte à quai : toutes les stacks sont à jour"
+  },
+  "dashboard": {
+    "firstRun": "ShipKeeper n'a pas encore analysé votre infrastructure.",
+    "firstRunCta": "Lancez un premier sondage pour découvrir vos stacks.",
+    "noStacks": "Aucune stack trouvée",
+    "stacksReadFailed": "Impossible de lire les stacks de cet environnement dans Portainer (injoignable ou accès refusé). Aucune mise à jour ne peut être affichée.",
+    "noStacksHint": "Vérifiez que Portainer est connecté et que des stacks sont déployées.",
+    "environments": "Environnements",
+    "allEnvironments": "Tous les environnements",
+    "stacksCount": "{{count}} stack(s)",
+    "lastScan": "Dernier sondage : {{date}}",
+    "noLastScan": "Jamais sondé",
+    "summaryTotal": "Total",
+    "summaryUpToDate": "À jour",
+    "summaryUpdates": "Mises à jour",
+    "summaryErrors": "Erreurs",
+    "summaryUntracked": "Non surveillées"
+  },
+  "stack": {
+    "excluded": "Exclue",
+    "thisStack": "Cette stack",
+    "servicesCount": "{{count}} service(s)",
+    "aiSummary": "Résumé IA",
+    "excludedUpdateNotice": "Cette stack ne peut pas être mise à jour via ShipKeeper.",
+    "builtLocally": "Image construite localement",
+    "registryAbsent": "Absente du registre ou image privée",
+    "notManaged": "Stack hors Portainer",
+    "digestPinned": "Épinglée par digest",
+    "verifiedViaDockerHub": "Vérifié via Docker Hub",
+    "fetchError": {
+      "rateLimited": "Limite de débit du registre atteinte - nouvel essai après {{time}}",
+      "rateLimitedRetrying": "Limite de débit du registre atteinte - nouvel essai en cours",
+      "rateLimitedLastData": "Limite de débit, données du {{date}}",
+      "rateLimitedLastDataUndated": "Limite de débit, dernières données connues",
+      "failedLastData": "Registre injoignable, données du {{date}}",
+      "failedLastDataUndated": "Registre injoignable, dernières données connues",
+      "failed": "Registre injoignable ou en erreur - nouvel essai au prochain sondage",
+      "registry": "Accès refusé par le registre - vérifiez l'image ou les identifiants",
+      "redirectRefused": "Redirection refusée par sécurité - le registre renvoie vers une autre adresse, rien n'y est envoyé"
+    },
+    "recheckInProgress": "Une vérification est déjà en cours pour cette image",
+    "recheckError": "Échec de la revérification - réessayez dans quelques instants"
+  },
+  "scan": {
+    "inProgress": "Sondage en cours",
+    "nextScan": "Prochain sondage",
+    "stacksScanned": "Stacks analysées",
+    "updatesFound": "Mises à jour",
+    "errors": "Erreurs",
+    "envsOffline": "Environnements hors ligne",
+    "fleetAtAnchor": "Flotte à quai",
+    "updatesIdentified": "{{count}} mise(s) à jour identifiée(s)",
+    "timestamp": "Sondé le"
+  },
+  "deploy": {
+    "inProgress": "Déploiement en cours",
+    "notified": "Vous serez notifié à la fin",
+    "shipkeeperWarning": "Cette stack va redéployer ShipKeeper lui-même.",
+    "stackAnchored": "Stack ancrée",
+    "craneActive": "Hissage des containers...",
+    "lateRunning": "Déploiement en cours",
+    "multiServiceWarning": "Le hissage redéploiera tous les services de cette stack.",
+    "successToast": "{{name}} ancrée avec succès",
+    "errorToast": "Échec du hissage de {{name}}",
+    "statusUnknown": "Statut inconnu",
+    "statusUnknownToast": "Impossible de suivre le hissage de {{name}} : vérifiez l'état de la stack",
+    "resultToast": {
+      "E009": "Hissage de {{name}} : Portainer a terminé, mais la nouvelle image n'est pas confirmée sur tous les conteneurs. Vérifiez la stack.",
+      "E018": "Hissage de {{name}} annulé : impossible de lire la stack dans Portainer. Rien n'a été envoyé.",
+      "E019": "Hissage de {{name}} annulé : stack déployée depuis Git. Redéployez-la depuis Portainer.",
+      "E020": "Hissage de {{name}} refusé : stack exclue, mise à jour manuelle requise. Rien n'a été envoyé.",
+      "E021": "Hissage de {{name}} refusé : image construite localement, le téléchargement échouerait. Rien n'a été envoyé.",
+      "E024": "Échec du hissage de {{name}} : Portainer signale une erreur de déploiement. Détail dans Portainer.",
+      "E025": "Hissage de {{name}} refusé : un déploiement est déjà en cours dans Portainer. Réessayez après sa fin.",
+      "E027": "Hissage de {{name}} : résultat inconnu. Vérifiez la stack dans Portainer.",
+      "E028": "Échec du hissage de {{name}} : un conteneur mis à jour s'est arrêté."
+    },
+    "stillRunningToast": "Hissage de {{name}} toujours en cours côté serveur : résultat dans les journaux et par notification.",
+    "interruptedToast": "Hissage de {{name}} interrompu avant l'envoi : rien n'a été modifié."
+  },
+  "settings": {
+    "title": "Paramètres",
+    "readOnlyOperator": "Réservé aux opérateurs et administrateurs",
+    "readOnlyAdmin": "Réservé aux administrateurs",
+    "scheduler": {
+      "title": "Planificateur",
+      "cronLabel": "Expression cron",
+      "cronHint": "Ex: 0 23 * * 0 = chaque dimanche à 23h"
+    },
+    "staleRecheck": {
+      "title": "Contrôle d'ancrage",
+      "maxAttemptsLabel": "Tentatives max avant abandon",
+      "hint": "Nombre de cycles (toutes les 5 min) avant qu'un digest en contrôle d'ancrage passe en \"Ancre perdue\"."
+    },
+    "connection": {
+      "title": "Connexions",
+      "portainer": "Portainer",
+      "ntfy": "ntfy",
+      "dockerhub": "Docker Hub",
+      "llm": "LLM",
+      "airflow": "Airflow",
+      "connected": "Connecté",
+      "error": "Erreur",
+      "notConfigured": "Non configuré",
+      "statusRequiresOperator": "Statut des connexions visible à partir du rôle opérateur.",
+      "setupModal": {
+        "trigger": "Configurer",
+        "instructions": "Renseignez ces variables dans votre fichier .env ou docker-compose.yml, puis redémarrez ShipKeeper (les variables ne sont lues qu'au démarrage).",
+        "docsLink": "Voir la documentation",
+        "ntfyTokenNote": "NTFY_TOKEN est optionnel (serveur ntfy avec contrôle d'accès). Il n'a besoin que du droit d'écriture sur le topic : un droit manquant apparaît à l'envoi, pas dans le statut.",
+        "ok": "OK"
+      }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "ntfyEnabled": "Activer les notifications ntfy"
+    },
+    "llm": {
+      "title": "Intégration IA",
+      "configuredViaEnv": "La configuration LLM se fait via les variables d'environnement (LLM_PLATFORM, LLM_MODEL, LLM_API_KEY)."
+    },
+    "language": {
+      "title": "Langue"
+    },
+    "logs": {
+      "title": "Rétention des logs",
+      "retentionLabel": "Conserver pendant",
+      "days": "jours"
+    }
+  },
+  "logs": {
+    "filterAll": "Tous",
+    "filterScan": "Sondages",
+    "filterDeploy": "Déploiements",
+    "filterEnvironment": "Filtrer par environnement",
+    "filterStack": "Filtrer par stack",
+    "filterActor": "Filtrer par utilisateur",
+    "allEnvironments": "Tous les environnements",
+    "allStacks": "Toutes les stacks",
+    "allActors": "Tous les utilisateurs",
+    "actorScheduler": "Planificateur",
+    "actorSystem": "Système",
+    "actorUnavailable": "Auteur non disponible",
+    "purge": "Purger",
+    "purging": "Purge...",
+    "purgeResult": "{{deleted}} entrée(s) supprimée(s) avant le {{before}}",
+    "purgeConfirmTitle": "Purger les logs",
+    "purgeConfirmBody": "Supprimer tous les logs ? Cette action est irréversible.",
+    "empty": "Aucun log",
+    "loadMore": "Charger {{count}} entrées de plus",
+    "status": {
+      "success": "Succès",
+      "completed": "Terminé",
+      "error": "Erreur",
+      "unknown": "Inconnu",
+      "interrupted": "Interrompu",
+      "queued": "En attente",
+      "running": "En cours",
+      "deploying": "Déploiement",
+      "verifying": "Vérification"
+    }
+  },
+  "admin": {
+    "title": "Administration",
+    "manageUsers": "Gérer les utilisateurs",
+    "users": "Utilisateurs",
+    "createUser": "Créer un utilisateur",
+    "creating": "Création...",
+    "role": "Rôle",
+    "createdAt": "Créé le",
+    "actions": "Actions",
+    "delete": "Supprimer",
+    "you": "Vous",
+    "sessions": "Sessions actives",
+    "sessionCreated": "Créée le",
+    "sessionExpires": "Expire le",
+    "revoke": "Révoquer",
+    "noSessions": "Aucune session active",
+    "confirmCredentialsChange": {
+      "title": "Confirmer ce changement ?",
+      "body": "Cet utilisateur sera déconnecté sous 15 minutes maximum."
+    },
+    "resetPassword": {
+      "action": "Réinitialiser le mot de passe",
+      "title": "Réinitialiser le mot de passe",
+      "body": "Cet utilisateur sera déconnecté de toutes ses sessions actives."
+    },
+    "error": {
+      "usernameExists": "Ce nom d'utilisateur est déjà pris."
+    }
+  },
+  "errors": {
+    "generic": "Une erreur est survenue. Consultez les logs pour plus de détails.",
+    "unknown": "Erreur inconnue"
+  },
+  "auth": {
+    "username": "Nom d'utilisateur",
+    "password": "Mot de passe",
+    "submit": "Se connecter",
+    "logout": "Déconnexion",
+    "externalTlsWarning": "EXTERNAL_TLS_ENABLED non configuré - les cookies d'authentification ne sont pas marqués Secure, et le renforcement CSP/HSTS reste désactivé pour compatibilité HTTP direct. Si ShipKeeper est servi en HTTPS, configurez EXTERNAL_TLS_ENABLED=true.",
+    "error": {
+      "invalid": "Identifiants incorrects.",
+      "generic": "Une erreur est survenue. Réessayez."
+    },
+    "setup": {
+      "welcome": "Bienvenue sur ShipKeeper",
+      "description": "Créez le compte administrateur pour démarrer ShipKeeper.",
+      "begin": "Commencer",
+      "createAdmin": "Créer l'administrateur",
+      "passwordConfirm": "Confirmer le mot de passe",
+      "token": "Jeton d'installation",
+      "tokenHelp": "Affiché dans les journaux du conteneur au démarrage (docker logs). Prérempli si vous avez ouvert le lien du journal.",
+      "success": "Administrateur créé",
+      "redirecting": "Redirection vers la page de connexion...",
+      "error": {
+        "passwordMismatch": "Les mots de passe ne correspondent pas.",
+        "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères.",
+        "generic": "Une erreur est survenue lors de la création du compte.",
+        "tokenMissing": "Jeton d'installation manquant : copiez-le depuis les journaux du conteneur (docker logs).",
+        "tokenFormat": "Jeton d'installation invalide : il compte 64 caractères (chiffres et lettres de a à f).",
+        "validation": "Saisie refusée par le serveur : nom de 64 caractères au plus, mot de passe de 8 caractères au moins, jeton complet.",
+        "tokenRejected": "Jeton refusé : il est faux ou a expiré. S'il a expiré, redémarrez le conteneur ShipKeeper pour en obtenir un nouveau, puis relisez ses journaux.",
+        "alreadyCompleted": "L'installation est déjà terminée : connectez-vous avec le compte administrateur existant.",
+        "rateLimited": "Trop de tentatives : réessayez dans 15 minutes."
+      }
+    }
+  },
+  "theme": {
+    "toggleDark": "Passer en mode sombre",
+    "toggleLight": "Passer en mode clair"
+  },
+  "account": {
+    "title": "Mon compte",
+    "currentPassword": "Mot de passe actuel",
+    "newPassword": "Nouveau mot de passe",
+    "submit": "Changer le mot de passe",
+    "confirmChange": {
+      "title": "Confirmer le changement de mot de passe ?",
+      "body": "Vous allez être déconnecté de toutes vos sessions, y compris celle-ci. Vous devrez vous reconnecter avec votre nouveau mot de passe."
+    },
+    "error": {
+      "invalidCurrentPassword": "Mot de passe actuel incorrect."
+    }
+  },
+  "portainer": {
+    "banner": {
+      "unreachable": "Portainer est injoignable. Le hissage est désactivé ; ShipKeeper revérifie automatiquement la connexion.",
+      "authFailed": "Portainer refuse l'authentification de ShipKeeper. Mettez à jour vos identifiants dans .env ou docker-compose, puis redéployez. Le hissage est désactivé.",
+      "tooOld": "Portainer {{version}} détecté, version minimale requise {{minimum}}. Le hissage est désactivé.",
+      "lastCheck": "Dernière vérification : {{time}}",
+      "unmaintained": "Portainer {{version}} n'est plus maintenu par l'éditeur (fin de support). Versions maintenues : {{lines}}. Le hissage reste possible."
+    },
+    "hoistDisabled": {
+      "unreachable": "Hissage désactivé : Portainer est injoignable.",
+      "authFailed": "Hissage désactivé : Portainer refuse l'authentification.",
+      "tooOld": "Hissage désactivé : Portainer {{version}} détecté, version minimale requise {{minimum}}.",
+      "gitManaged": "Stack déployée depuis Git : redéployez-la depuis Portainer",
+      "excluded": "Stack exclue : mise à jour manuelle requise",
+      "deploying": "Hissage en cours pour cette stack",
+      "unmanaged": "Stack hors Portainer : rien à redéployer",
+      "localBuild": "Image construite localement : le hissage échouerait au téléchargement. Ajoutez pull_policy: build au service ou redéployez depuis Portainer."
+    },
+    "hoistBlockedToast": "Hissage de {{name}} refusé : Portainer n'est pas disponible pour un redéploiement.",
+    "hoistExcludedToast": "Hissage de {{name}} refusé : cette stack est exclue, mise à jour manuelle requise.",
+    "hoistRegistryAbsentWarning": "Une image est absente du registre ou privée : le hissage échouera si Portainer n'y a pas accès.",
+    "hoistNothingToHoistToast": "Hissage de {{name}} refusé : aucune mise à jour à appliquer. Rien n'a été envoyé.",
+    "hoistLocalBuildToast": "Hissage de {{name}} refusé : image construite localement, le téléchargement échouerait. Ajoutez pull_policy: build au service ou redéployez depuis Portainer.",
+    "hoistReadFailedToast": "Hissage de {{name}} annulé : lecture de la stack impossible, rien n'a été envoyé à Portainer",
+    "hoistFailedToast": "Hissage de {{name}} impossible à lancer, consultez les logs"
+  }
+}

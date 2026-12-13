@@ -1,0 +1,16 @@
+# gitleaks : règles par défaut, et une seule exception, limitée aux trois valeurs fictives exactes des tests
+# (canari de mot de passe et secrets de test). Aucun chemin, dossier ni règle n'est exclu : toute autre valeur dans
+# ces mêmes fichiers reste détectée.
+title = "ShipKeeper"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fictitious test values"
+regexTarget = "secret"
+regexes = [
+  '''^CanaryPassw0rd-7f3a$''',
+  '''^test-secret-for-routes-32chars-min$''',
+  '''^test-secret-at-least-32-chars-long$''',
+]

@@ -1,0 +1,22 @@
+services:
+  shipkeeper:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: shipkeeper-dev
+    restart: unless-stopped
+    ports:
+      - "3456:3000"
+      - "5173:5173"
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - shipkeeper_dev_data:/app/data
+    env_file:
+      - .env
+    command: node dist/backend/index.js
+    environment:
+      - NODE_ENV=production
+
+volumes:
+  shipkeeper_dev_data:

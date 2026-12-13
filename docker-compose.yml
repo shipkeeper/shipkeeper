@@ -1,0 +1,53 @@
+services:
+  shipkeeper:
+    image: ghcr.io/shipkeeper/shipkeeper:latest
+    container_name: shipkeeper
+    restart: unless-stopped
+    ports:
+      - "3456:3000"
+    volumes:
+      - shipkeeper_data:/app/data
+    environment:
+      - PORTAINER_URL=${PORTAINER_URL}
+      - PORTAINER_API_KEY=${PORTAINER_API_KEY}
+      - SHIPKEEPER_STACK_NAME=${SHIPKEEPER_STACK_NAME}
+      - EXCLUDED_STACKS=${EXCLUDED_STACKS}
+      - AUTH_SECRET=${AUTH_SECRET}
+      - EXTERNAL_TLS_ENABLED=${EXTERNAL_TLS_ENABLED:-false}
+      - DOCKERHUB_USERNAME=${DOCKERHUB_USERNAME:-}
+      - DOCKERHUB_TOKEN=${DOCKERHUB_TOKEN:-}
+      - NTFY_URL=${NTFY_URL:-}
+      - NTFY_TOPIC=${NTFY_TOPIC:-}
+      # Optionnel - droit d'écriture sur NTFY_TOPIC suffit
+      - NTFY_TOKEN=${NTFY_TOKEN:-}
+      - AUTH_PROXY_ENABLED=${AUTH_PROXY_ENABLED:-false}
+      - AUTH_PROXY_HEADER=${AUTH_PROXY_HEADER:-Remote-User}
+      # Obligatoire dès AUTH_PROXY_ENABLED=true (openssl rand -hex 32)
+      - AUTH_PROXY_SECRET=${AUTH_PROXY_SECRET:-}
+      - AUTH_PROXY_TRUSTED_IPS=${AUTH_PROXY_TRUSTED_IPS:-}
+      # Vide : 900 secondes
+      - SETUP_TOKEN_TTL_SECONDS=${SETUP_TOKEN_TTL_SECONDS:-}
+      - AUTH_ACCESS_TOKEN_TTL=${AUTH_ACCESS_TOKEN_TTL:-900}
+      - AUTH_REFRESH_TOKEN_TTL=${AUTH_REFRESH_TOKEN_TTL:-28800}
+      - CRON_SCHEDULE=${CRON_SCHEDULE:-0 23 * * 0}
+      - DEPLOY_TIMEOUT_SECONDS=${DEPLOY_TIMEOUT_SECONDS:-180}
+      - MAX_CONCURRENT_DEPLOYS_PER_ENV=${MAX_CONCURRENT_DEPLOYS_PER_ENV:-2}
+      # Vide : en (fr ou en)
+      - DEFAULT_LANGUAGE=${DEFAULT_LANGUAGE:-}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - DB_PATH=/app/data/shipkeeper.db
+      - DB_BACKUP_BEFORE_MIGRATE=${DB_BACKUP_BEFORE_MIGRATE:-true}
+      - DB_BACKUP_RETENTION=${DB_BACKUP_RETENTION:-10}
+      - LOG_RETENTION_DAYS=${LOG_RETENTION_DAYS:-90}
+      - LOG_PURGE_TIME=${LOG_PURGE_TIME:-03:00}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-}
+      - PUID=${PUID:-}
+      - PGID=${PGID:-}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  shipkeeper_data:

@@ -1,0 +1,43 @@
+# Environment
+.env
+.env.local
+.env.*.local
+cookies.txt
+graphify-out/*
+.claude/settings.local.json
+.claude/worktrees/
+
+# Database
+*.db
+*.db-shm
+*.db-wal
+data/
+backups/
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Test
+coverage/
+playwright-report/
+test-results/
+
+# Fichiers internes, jamais publiés
+docs/internal/
+CLAUDE.md
+.claude/

@@ -1,0 +1,168 @@
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Source+Code+Pro:ital,wght@0,400;0,500;1,400&display=swap')
+layer(base);
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-marine: #042c53;
+  --color-marine-light: #0a4a8a;
+
+  --color-amber-450: #f59e0b;
+  --color-amber: #ef9f27;
+  --color-amber-dark: #ba7517;
+
+  --color-sky: #5cb8e6;
+
+  --color-crane: #378add;
+
+  --color-surface-deep: #060e18;
+  --color-surface-primary: #0d1b2a;
+  --color-surface-card: #131e2e;
+
+  --color-border-subtle: #1e3045;
+  --color-border-medium: #2e4a65;
+
+  --color-ship-primary: #e6f1fb;
+  --color-ship-secondary: #8ba8c0;
+  --color-ship-tertiary: #3a5a78;
+
+  --color-badge-ok: #0f2a12;
+  --color-badge-ok-fg: #4fc464;
+
+  --color-badge-update: #2a1d08;
+  --color-badge-update-fg: #ef9f27;
+
+  --color-badge-error: #2a0a0a;
+  --color-badge-error-fg: #e25a5a;
+
+  --color-badge-muted: #151d28;
+  --color-badge-muted-fg: #5a7a90;
+
+  --color-badge-stuck: #241a30;
+  --color-badge-stuck-fg: #b48ee0;
+
+  --font-rajdhani: Rajdhani, sans-serif;
+  --font-source-code: 'Source Code Pro', monospace;
+
+  --animate-pulse-ring: pulse-ring 1.4s ease-out infinite;
+  --animate-letter-rise: letter-rise 0.5s ease-in-out forwards;
+  --animate-success-pulse-border: success-pulse-border 0.9s ease-in-out 4;
+  --animate-badge-pop: badge-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  --animate-crane-sway: crane-sway 2s ease-in-out infinite;
+  --animate-container-stack: container-stack 0.5s ease-out forwards;
+
+  @keyframes letter-rise {
+    0% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    45% {
+      transform: translateY(-18px);
+      opacity: 0;
+    }
+    46% {
+      transform: translateY(18px);
+      opacity: 0;
+    }
+    100% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+  @keyframes success-pulse-border {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgba(79, 196, 100, 0);
+    }
+    40% {
+      box-shadow: 0 0 0 5px rgba(79, 196, 100, 0.3);
+    }
+  }
+  @keyframes badge-pop {
+    0% {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+    60% {
+      transform: scale(1.2);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+  @keyframes crane-sway {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    50% {
+      transform: rotate(5deg);
+    }
+  }
+  @keyframes container-stack {
+    0% {
+      transform: translateY(10px);
+      opacity: 0;
+    }
+    100% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+  @keyframes pulse-ring {
+    0% {
+      box-shadow: 0 0 0 0 rgba(92, 184, 230, 0.5);
+    }
+    70% {
+      box-shadow: 0 0 0 6px rgba(92, 184, 230, 0);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgba(92, 184, 230, 0);
+    }
+  }
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+/*
+  Tailwind CSS v4 donne aux boutons `cursor: default` (v3 : `pointer`). Règle de compatibilité
+  du guide de migration officiel, pour garder le comportement de l'interface inchangé.
+*/
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer base {
+  html, body, #root {
+    background-color: #060E18;
+  }
+  html.dark, html.dark body, html.dark #root {
+    color-scheme: dark;
+  }
+  html.light, html.light body, html.light #root {
+    color-scheme: light;
+    background-color: #EBF2F8;
+  }
+}
