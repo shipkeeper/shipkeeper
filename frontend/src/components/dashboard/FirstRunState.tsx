@@ -14,7 +14,7 @@ export function FirstRunState({ onScan, isScanning }: FirstRunStateProps) {
         <Anchor size={52} className="text-amber opacity-80" />
         <Search size={20} className="text-sky absolute -bottom-1 -right-2" />
       </div>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col items-center gap-2">
         <h2 className="font-rajdhani font-bold text-ship-primary text-2xl uppercase tracking-wide">
           {t('dashboard.firstRun')}
         </h2>

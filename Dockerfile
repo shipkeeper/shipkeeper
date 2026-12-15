@@ -23,6 +23,8 @@ COPY . .
 RUN npm run build
 
 FROM node:24.22.1-alpine AS runtime
+# Relie le paquet GHCR au dépôt public. Dans l'étape finale : un LABEL des étapes deps et build n'atteint pas l'image.
+LABEL org.opencontainers.image.source="https://github.com/shipkeeper/shipkeeper"
 WORKDIR /app
 
 RUN apk add --no-cache su-exec shadow && \
