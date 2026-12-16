@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1 - 2026-12-15
+
+- The secondary text of the first-run screen is centered.
+- The image carries the `org.opencontainers.image.source` label: its GitHub package page links to the repository.
+- README: a stack left with `pull_policy: never` or `missing` makes the update fail with `No such image`; remove
+  that line before updating.
+
 ## 1.0.0 - 2026-12-13
 
 First public release.

@@ -350,6 +350,10 @@ been tested.
 2. In Portainer: **Stacks > shipkeeper > Editor**, then **Update the stack**. In the confirmation, turn on
    **Re-pull image and redeploy**, then **Update**. The data volume is kept.
 
+If the stack contains `pull_policy: never` or `pull_policy: missing` (for example left over from a test with a
+locally built image), **Re-pull image** downloads nothing and the update fails with `No such image`. Remove that
+line from the editor, then update again.
+
 With the Docker Compose alternative, run `docker compose pull` then `docker compose up -d` from its directory, after
 the backup.
 

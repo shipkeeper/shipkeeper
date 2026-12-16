@@ -1,6 +1,6 @@
 {
   "name": "shipkeeper",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Docker image monitoring and update tool via Portainer",
   "private": true,
   "license": "SEE LICENSE IN LICENSE.md",
