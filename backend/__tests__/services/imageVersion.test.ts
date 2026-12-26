@@ -1,4 +1,11 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
+
+// normalizeImageRef est une fonction d'analyse pure : aucun journal (voir le test « digest pur » ci-dessous).
+vi.mock('../../logger', () => ({
+  logger: { trace: vi.fn(), debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn(), fatal: vi.fn() },
+}))
+
+import { logger } from '../../logger'
 import {
   normalizeImageRef,
   cacheKeyFor,
@@ -61,6 +68,15 @@ describe('normalizeImageRef', () => {
     expect(ref.isUntracked).toBe(true)
     expect(ref.repository).not.toContain('library/')
     expect(ref.isSingleWordLibraryPrefixed).toBe(false)
+  })
+
+  it('digest pur : analyse sans effet de bord, aucun journal (avant 1.0.2 : une ligne info à chaque appel)', () => {
+    normalizeImageRef(`sha256:${'c'.repeat(64)}`)
+    normalizeImageRef(`sha256:${'c'.repeat(64)}`)
+
+    for (const level of ['trace', 'debug', 'info', 'warn', 'error', 'fatal'] as const) {
+      expect(logger[level]).not.toHaveBeenCalled()
+    }
   })
 
   it('image mono-mot locale (ex: demo-site-portal:latest) → isSingleWordLibraryPrefixed true', () => {

@@ -313,6 +313,50 @@ describe('staleRecheck service', () => {
       expect(mockDbChain.set).toHaveBeenCalledWith({ stale_retry_count: 4 })
     })
 
+    // Stack hors Portainer (badge « Non surveillée ») : jamais comparée, donc jamais d'appel registre pour elle, même si
+    // une ancienne ligne de cache correspond encore à son image (sondage interrompu avant la purge des orphelines).
+    it('stack hors Portainer seule à porter l\'image → conteneur introuvable, registre jamais appelé', async () => {
+      const { getStacksForEnvironment } = await import('../../services/portainer')
+      ;(getStacksForEnvironment as ReturnType<typeof vi.fn>).mockReturnValueOnce(Promise.resolve([
+        {
+          name: 'project-home', environmentId: 1, portainerStackId: null, isManaged: false,
+          services: [{ containerName: 'portal', image: 'nginx:latest', imageId: 'sha256:portal1', digest: null, state: 'running' }],
+        },
+      ]))
+      mockDbChain.executeTakeFirst.mockResolvedValue({ stale_retry_count: 0 })
+
+      const { getRemoteDigest } = await import('../../services/registry')
+      const { recheckEntry } = await import('../../services/staleRecheck')
+      const outcome = await recheckEntry('library/nginx:latest', 1)
+
+      expect(outcome.resolved).toBe(false)
+      expect(getRemoteDigest).not.toHaveBeenCalled()
+    })
+
+    it('même image dans une stack hors Portainer listée en premier et dans une stack gérée → le conteneur de la stack gérée est retenu', async () => {
+      const { getStacksForEnvironment } = await import('../../services/portainer')
+      ;(getStacksForEnvironment as ReturnType<typeof vi.fn>).mockReturnValueOnce(Promise.resolve([
+        {
+          name: 'project-home', environmentId: 1, portainerStackId: null, isManaged: false,
+          services: [{ containerName: 'portal', image: 'nginx:latest', imageId: 'sha256:portal1', digest: null, state: 'running' }],
+        },
+        {
+          name: 'stack', environmentId: 1, portainerStackId: 1, isManaged: true,
+          services: [{ containerName: 'web', image: 'nginx:latest', imageId: 'sha256:web1', digest: null, state: 'running' }],
+        },
+      ]))
+      const { getRemoteDigest } = await import('../../services/registry')
+      ;(getRemoteDigest as ReturnType<typeof vi.fn>).mockResolvedValue(
+        { digest: 'sha256:resolved', checkedAt: new Date().toISOString(), fromCache: false, fetchFailed: false }
+      )
+
+      const { recheckEntry } = await import('../../services/staleRecheck')
+      await recheckEntry('library/nginx:latest', 1)
+
+      expect(getRemoteDigest).toHaveBeenCalledTimes(1)
+      expect(getRemoteDigest).toHaveBeenCalledWith(expect.objectContaining({ image: 'nginx:latest', imageId: 'sha256:web1' }))
+    })
+
     it("resolution_status: 'local' déjà en cache → aucun appel à getStacksForEnvironment ni getRemoteDigest, cache_stale et stale_retry_count remis à 0 directement", async () => {
       mockDbChain.executeTakeFirst.mockResolvedValue({ resolution_status: 'local' })
 

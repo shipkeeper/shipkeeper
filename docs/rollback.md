@@ -61,3 +61,9 @@ S'il n'existe plus, utiliser à la place le tag de version précédent publié p
   de base, format de fichiers) d'une façon que l'ancienne version ne sait pas relire : sauvegarder les volumes
   avant une mise à jour importante.
 - Seuls les services à mettre à jour au moment du hissage sont journalisés.
+- Ces lignes vivent dans le journal du conteneur ShipKeeper et disparaissent quand il est recréé (mise à jour de
+  ShipKeeper, auto-hissage compris). L'historique des hissages garde le digest précédent : page **Logs**, ligne
+  du hissage dépliée, champ `image_before` (`sha256:…` du premier service de la stack, à préfixer par le dépôt de
+  l'image). Il vaut `null` quand Docker ne fournit pas le digest de manifeste des conteneurs (hôte sans containerd
+  image store), et l'historique est purgé après la durée de **Paramètres > Rétention des logs** (90 jours par
+  défaut).

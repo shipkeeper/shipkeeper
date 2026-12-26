@@ -102,7 +102,7 @@ le statut. Les notifications sont rédigées en `DEFAULT_LANGUAGE`.
 | `ALLOWED_ORIGINS` | Non | - | Optionnelle (liste d'origines séparées par des virgules, découpée dans `backend/index.ts`) | Origines autorisées pour CORS. Laisser vide si le frontend est servi par le backend. |
 | `NODE_ENV` | Non | `production` | Enum : `development` \| `production` \| `test` | Environnement d'exécution. Influence entre autres le flag `secure`/`sameSite` des cookies d'auth. |
 | `PORT` | Non | `3000` | Nombre positif | Port d'écoute interne du serveur Express. |
-| `DEFAULT_LANGUAGE` | Non | `en` | Enum : `fr` \| `en` (chaîne vide traitée comme absente) | Langue des notifications ntfy. L'interface est en anglais tant qu'aucune langue n'a été choisie sur le navigateur (choix stocké dans le `localStorage`). |
+| `DEFAULT_LANGUAGE` | Non | `en` | Enum : `fr` \| `en` (chaîne vide traitée comme absente) | Langue des notifications ntfy, et de l'interface tant qu'aucune langue n'a été choisie dans Paramètres sur ce navigateur (choix stocké dans le `localStorage`, prioritaire). |
 
 ### `PUID` / `PGID` - hors périmètre Zod
 

@@ -179,3 +179,63 @@ describe('corps JSON illisible d\'une réponse Portainer : jamais cité', () => 
     await expect(getStackFile(10)).rejects.toBe(cut)
   })
 })
+
+// Corps d'une réponse d'erreur (non 2xx) à une lecture GET : jamais journalisé ni attaché à l'erreur, quelle que soit sa
+// forme (portainerRequest, docs/dev/security-rules.md). Le PUT de redéploiement est couvert par
+// portainer.deployTracking.test.ts ; ces cas couvrent les lectures, qui passent par le même chemin.
+describe('corps d\'une réponse d\'erreur à une lecture GET : jamais cité', () => {
+  const ERROR_CANARY = 'canari-get-error-3f7b21'
+
+  function errorResponse(body: string, status: number, contentType: string) {
+    return Promise.resolve({
+      ok: false,
+      status,
+      headers: new Headers({ 'content-type': contentType }),
+      json: () => Promise.resolve(JSON.parse(body) as unknown),
+      text: () => Promise.resolve(body),
+    } as unknown as Response)
+  }
+
+  const ERROR_BODIES = [
+    {
+      label: '500 de Portainer, details cite le canari',
+      respond: () => errorResponse(JSON.stringify({ message: 'Unable to retrieve stacks', details: `bad value ${ERROR_CANARY}` }), 500, 'application/json'),
+    },
+    {
+      label: '500 au JSON imbriqué (Env au second niveau)',
+      respond: () => errorResponse(JSON.stringify({ stack: { Env: [{ name: 'DB_PASSWORD', value: ERROR_CANARY }] } }), 500, 'application/json'),
+    },
+    {
+      label: '502 d\'un intermédiaire, page HTML',
+      respond: () => errorResponse(`<html><body>Bad gateway ${ERROR_CANARY}</body></html>`, 502, 'text/html'),
+    },
+  ]
+
+  beforeEach(() => {
+    mockFetch.mockReset()
+    pinoLines.length = 0
+  })
+
+  it.each(ERROR_BODIES)('getStacksForEnvironment ($label) : StacksReadError sans le corps, journaux propres', async ({ respond }) => {
+    mockFetch.mockImplementation(respond)
+
+    const { getStacksForEnvironment } = await import('../../services/portainer')
+    const { StacksReadError } = await import('../../lib/stacksReadError')
+    const outcome = await settle(getStacksForEnvironment(1))
+
+    expect(outcome.error).toBeInstanceOf(StacksReadError)
+    expect(pinoLines.join('')).toContain('Portainer request failed')
+    expect(await leaked(outcome)).not.toContain('canari')
+  })
+
+  it.each(ERROR_BODIES)('getStackFile ($label) : erreur sans le corps, journaux propres', async ({ respond }) => {
+    mockFetch.mockImplementation(respond)
+
+    const { getStackFile } = await import('../../services/portainer')
+    const outcome = await settle(getStackFile(10))
+
+    expect(outcome.error?.message).toMatch(/^PORTAINER_HTTP_ERROR_50[02]$/)
+    expect(outcome.error).not.toHaveProperty('portainerResponse')
+    expect(await leaked(outcome)).not.toContain('canari')
+  })
+})

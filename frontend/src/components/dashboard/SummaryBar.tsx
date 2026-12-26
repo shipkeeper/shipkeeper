@@ -24,7 +24,7 @@ export function SummaryBar({ stacks }: SummaryBarProps) {
   ]
 
   return (
-    <div className="flex items-center gap-6 px-4 py-3 bg-surface-card border border-border-subtle rounded-xl">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 bg-surface-card border border-border-subtle rounded-xl">
       {items.map(({ count, label, color }) => (
         <div key={label} className="flex flex-col items-center min-w-[48px]">
           <span className={`font-rajdhani font-bold text-2xl leading-none ${color}`}>{count}</span>

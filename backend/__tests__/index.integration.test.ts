@@ -189,6 +189,20 @@ describe('createApp() - frontière public/protégé réelle (backend/index.ts)',
     }
   })
 
+  // routes/about.ts n'a pas de requireAuth propre : la version n'est servie qu'aux utilisateurs connectés grâce à la
+  // garde globale. Router réel (pas un stub).
+  it('GET /api/about répond 401 sans token, sans la version (monté après le middleware global)', async () => {
+    const { createApp } = await import('../index')
+    const testServer = await createTestServer(createApp())
+    try {
+      const res = await request(testServer.server).get('/api/about')
+      expect(res.status).toBe(401)
+      expect(res.body).toEqual({ error: 'Unauthorized' })
+    } finally {
+      await testServer.close()
+    }
+  })
+
   // routes/portainer.ts n'a pas de requireAuth propre : la garde globale app.use('/api', …) de
   // createApp(), montée avant portainerRouter, est sa seule protection. Router réel (pas un stub).
   it('GET /api/portainer/status répond 401 sans token (monté après le middleware global)', async () => {

@@ -81,7 +81,23 @@ jobs:
         with:
           context: .
           platforms: ${{ matrix.platform }}
+          # Version lue dans package.json et vérifiée égale au tag par le job verify (GET /api/about, label OCI).
+          build-args: SHIPKEEPER_VERSION=${{ needs.verify.outputs.version }}
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+      # Contrôle bloquant : l'image publiée porte la version du tag (label OCI, lu aussi par GET /api/about via ENV).
+      # Comparée au tag lui-même, pas à la sortie de verify. En cas d'échec, le job manifest ne crée aucun tag.
+      - name: Image version label equals the tag
+        run: |
+          docker pull --quiet --platform "${PLATFORM}" "${IMAGE}@${DIGEST}" > /dev/null
+          LABEL="$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.version" }}' "${IMAGE}@${DIGEST}")"
+          if [ "${LABEL}" != "${GITHUB_REF_NAME#v}" ]; then
+            echo "org.opencontainers.image.version is '${LABEL}', expected '${GITHUB_REF_NAME#v}' (tag ${GITHUB_REF_NAME})"
+            exit 1
+          fi
+          echo "org.opencontainers.image.version=${LABEL}"
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          PLATFORM: ${{ matrix.platform }}
       - name: Export digest
         run: |
           mkdir -p "${RUNNER_TEMP}/digests"

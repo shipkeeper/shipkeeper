@@ -45,6 +45,24 @@ afterEach(async () => {
   }
 })
 
+// Espion sur scrypt (le vrai calcul est conservé) : relève ce qui fixe son coût, jamais le mot de passe ni le sel.
+interface ScryptCall { saltLength: number; keylen: number; options: unknown }
+function recordScrypt(calls: ScryptCall[]) {
+  vi.doMock('node:crypto', async importOriginal => {
+    const actual = await importOriginal<typeof import('node:crypto')>()
+    return {
+      ...actual,
+      scrypt: (
+        password: string, salt: string, keylen: number, options: import('node:crypto').ScryptOptions,
+        cb: (err: Error | null, derived: Buffer) => void,
+      ) => {
+        calls.push({ saltLength: salt.length, keylen, options })
+        actual.scrypt(password, salt, keylen, options, cb)
+      },
+    }
+  })
+}
+
 async function buildApp() {
   vi.resetModules()
   const { runMigrations, db } = await import('../../db/client')
@@ -76,15 +94,12 @@ async function buildApp() {
 }
 
 describe('POST /api/auth/login - backoff exponentiel par compte (finding #3)', () => {
-  // Note volontaire (divergence assumée avec le libellé littéral de l'audit) : un compte
-  // INEXISTANT continue d'appeler verifyPassword (contre le dummyHash existant) plutôt que de
-  // court-circuiter comme le backoff. Le backoff est un état persisté sur une ligne `users`
-  // existante - un username inexistant n'a pas de ligne où stocker `next_attempt_at`, donc pas
-  // de mécanisme de backoff possible pour lui. Skipper verifyPassword pour ce cas
-  // réintroduirait exactement l'oracle de timing (énumération de username) que le mécanisme
-  // dummyHash préexistant est censé empêcher (cf. les notes internes) - l'indistinguabilité
-  // à préserver ici est "compte inexistant" vs "mauvais mot de passe", pas "compte inexistant"
-  // vs "backoff".
+  // Énumération de username : les trois réponses 401 possibles doivent rester indistinguables, en contenu comme en
+  // durée. Un compte INEXISTANT paie scrypt contre le haché factice (aucune ligne `users` où tenir un compteur, donc
+  // jamais de backoff pour lui). Un compte en BACKOFF paie aussi ce scrypt : l'attaquant déclenche lui-même le
+  // backoff d'un compte existant avec un premier mauvais mot de passe ; si le second 401 partait sans scrypt, la
+  // paire « inexistant / en backoff » révélerait que le compte existe. Les trois paires sont donc couvertes :
+  // inexistant, mauvais mot de passe, en backoff.
   it('compte inexistant → verifyPassword appelée quand même (dummyHash), pour ne pas réintroduire une énumération de username par timing', async () => {
     const { app } = await buildApp()
     const authService = await import('../../services/auth')
@@ -98,42 +113,42 @@ describe('POST /api/auth/login - backoff exponentiel par compte (finding #3)', (
     spy.mockRestore()
   })
 
-  // Garantie réellement tenue par ce fix (déviation actée par rapport au libellé initial de
-  // l'audit, qui demandait "compte inexistant" vs "compte en backoff" - paire qui n'a pas de
-  // sens à tester puisque le backoff n'existe que pour un compte réel). Les deux cas ci-dessous
-  // paient tous les deux le coût scrypt complet (l'un contre le dummyHash, l'autre contre le
-  // hash réel) et doivent donc rester indistinguables en timing l'un de l'autre.
-  it('compte inexistant vs compte existant + mauvais mot de passe → indistinguables en timing (les deux paient scrypt)', async () => {
-    const { app, db } = await buildApp()
+  // Même coût vérifié par construction plutôt que chronométré (un seuil en ms échoue sous charge) : chaque chemin
+  // appelle scrypt exactement une fois, avec la même longueur de sel, la même longueur de clé et les mêmes paramètres
+  // (N, r, p, maxmem). Statut, corps et en-têtes (hors Date) sont comparés aussi.
+  it('compte inexistant, mauvais mot de passe et compte en backoff → même appel scrypt et même réponse 401', async () => {
+    const calls: ScryptCall[] = []
+    recordScrypt(calls)
+    try {
+      const { app, db, userId } = await buildApp()
+      calls.length = 0 // hachage du compte de test, fait par buildApp
+      const answer = (res: supertest.Response) => {
+        const { date: _date, ...headers } = res.headers
+        return { status: res.status, body: res.body as unknown, headers }
+      }
 
-    const timeNonexistent = async () => {
-      const start = process.hrtime.bigint()
-      await supertest(app).post('/api/auth/login').send({ username: 'nobody-at-all', password: 'whatever12' })
-      return Number(process.hrtime.bigint() - start) / 1e6
-    }
-    const timeWrongPassword = async () => {
-      const start = process.hrtime.bigint()
-      await supertest(app).post('/api/auth/login').send({ username: 'admin', password: 'WrongPassword1!' })
-      return Number(process.hrtime.bigint() - start) / 1e6
-    }
+      const nonexistent = await supertest(app).post('/api/auth/login').send({ username: 'nobody-at-all', password: 'whatever12' })
+      expect(calls).toHaveLength(1)
 
-    const samples = 20
-    let totalNonexistent = 0
-    let totalWrongPassword = 0
-    for (let i = 0; i < samples; i++) {
-      totalNonexistent += await timeNonexistent()
-      totalWrongPassword += await timeWrongPassword()
-      // Repartir hors-backoff à chaque itération pour ne mesurer que le coût scrypt, pas un
-      // mélange avec le fast-path backoff (déjà couvert par un test dédié plus haut).
-      await db.updateTable('users').set({ failed_login_attempts: 0, next_attempt_at: null }).where('username', '=', 'admin').execute()
-    }
-    const avgNonexistent = totalNonexistent / samples
-    const avgWrongPassword = totalWrongPassword / samples
+      const wrongPassword = await supertest(app).post('/api/auth/login').send({ username: 'admin', password: 'WrongPassword1!' })
+      expect(calls).toHaveLength(2)
 
-    expect(Math.abs(avgNonexistent - avgWrongPassword)).toBeLessThan(20)
-    // 40 hachages scrypt séquentiels (~3,5 s seul) : le délai par défaut de 5 s est dépassé dès
-    // que la suite tourne en parallèle sur une machine chargée (vu sous Node 26 / Docker).
-  }, 30_000)
+      // Le mauvais mot de passe vient de mettre le compte en backoff (1 s) ; repoussé à 60 s pour que la requête
+      // suivante y tombe à coup sûr, même si la seconde change entre les deux.
+      await db.updateTable('users').set({ next_attempt_at: Math.floor(Date.now() / 1000) + 60 }).where('id', '=', userId).execute()
+      const inBackoff = await supertest(app).post('/api/auth/login').send({ username: 'admin', password: 'WrongPassword1!' })
+      expect(calls).toHaveLength(3)
+
+      expect(calls[1]).toEqual(calls[0])
+      expect(calls[2]).toEqual(calls[0])
+      expect(nonexistent.status).toBe(401)
+      expect(nonexistent.body).toEqual({ error: 'Invalid credentials' })
+      expect(answer(wrongPassword)).toEqual(answer(nonexistent))
+      expect(answer(inBackoff)).toEqual(answer(nonexistent))
+    } finally {
+      vi.doUnmock('node:crypto')
+    }
+  })
 
   it('compte hors backoff, mauvais mot de passe → verifyPassword appelée, échec incrémente le compteur', async () => {
     const { app, db, userId } = await buildApp()
@@ -146,10 +161,11 @@ describe('POST /api/auth/login - backoff exponentiel par compte (finding #3)', (
     expect(row.next_attempt_at).not.toBeNull()
   })
 
-  it('compte en backoff → réponse rapide, verifyPassword jamais appelée', async () => {
+  it('compte en backoff → 401 même avec le bon mot de passe, vérifié contre le haché factice seulement, compteur et délai inchangés', async () => {
     const { app, db, userId } = await buildApp()
     // Pousser le compte en backoff en simulant un échec récent.
-    await db.updateTable('users').set({ failed_login_attempts: 1, next_attempt_at: Math.floor(Date.now() / 1000) + 60 }).where('id', '=', userId).execute()
+    const nextAttemptAt = Math.floor(Date.now() / 1000) + 60
+    await db.updateTable('users').set({ failed_login_attempts: 1, next_attempt_at: nextAttemptAt }).where('id', '=', userId).execute()
 
     const authService = await import('../../services/auth')
     const spy = vi.spyOn(authService, 'verifyPassword')
@@ -158,8 +174,12 @@ describe('POST /api/auth/login - backoff exponentiel par compte (finding #3)', (
       .post('/api/auth/login')
       .send({ username: 'admin', password: 'CorrectPassword1!' })
     expect(res.status).toBe(401)
-    expect(spy).not.toHaveBeenCalled()
+    expect(spy).toHaveBeenCalledOnce()
+    expect(spy).toHaveBeenCalledWith('CorrectPassword1!', authService.DUMMY_PASSWORD_HASH)
     spy.mockRestore()
+
+    const row = await db.selectFrom('users').select(['failed_login_attempts', 'next_attempt_at']).where('id', '=', userId).executeTakeFirstOrThrow()
+    expect(row).toEqual({ failed_login_attempts: 1, next_attempt_at: nextAttemptAt })
   })
 
   it('après le délai écoulé, le bon mot de passe fonctionne normalement sans intervention admin', async () => {

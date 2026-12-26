@@ -42,6 +42,12 @@ jobs:
           persist-credentials: false
       - name: Build
         run: docker build --tag shipkeeper:ci .
+      - name: No setuid or setgid file in the image
+        run: |
+          # Contrôle sur l'image finale, indépendant de celui du Dockerfile : échoue si le retrait des bits disparaît.
+          found="$(docker run --rm --entrypoint find shipkeeper:ci / -xdev -perm /6000 -type f)"
+          if [ -n "${found}" ]; then echo "setuid/setgid files in the image:"; echo "${found}"; exit 1; fi
+          echo "no setuid/setgid file"
       - name: Start and wait for /health
         run: |
           # Portainer volontairement absent : ShipKeeper doit démarrer en mode dégradé et répondre sur /health.

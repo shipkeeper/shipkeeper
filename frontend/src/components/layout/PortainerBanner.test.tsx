@@ -3,6 +3,8 @@ import { act, render, screen, fireEvent } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import '../../i18n'
 import { PortainerBanner } from './PortainerBanner'
+import { useAuthStore } from '../../stores/auth'
+import type { Role } from '../../../../shared/types'
 
 vi.mock('../../lib/api', () => ({
   apiFetch: vi.fn(),
@@ -21,6 +23,13 @@ const STATUS_DEFAULTS = {
   maintained: true,
   minimumRequired: '2.27.0',
   maintainedLines: [{ line: '2.39', endOfSupport: '2026-11' }, { line: '2.45', endOfSupport: '2027-05' }],
+}
+
+function signIn(role: Role) {
+  useAuthStore.setState({
+    user: { id: 'u1', username: 'test', role, createdAt: '2026-10-24T10:00:00.000Z', updatedAt: '2026-10-24T10:00:00.000Z' },
+    isAuthenticated: true,
+  })
 }
 
 function renderBanner() {
@@ -42,6 +51,7 @@ function renderBanner() {
 describe('PortainerBanner - mode dégradé alimenté par l\'état du backend', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    signIn('operator')
   })
 
   it.each([
@@ -77,6 +87,24 @@ describe('PortainerBanner - mode dégradé alimenté par l\'état du backend', (
 
     await vi.waitFor(() => { expect(screen.queryByRole('alert')).not.toBeInTheDocument() })
     expect(apiFetch).toHaveBeenCalledWith('/api/portainer/status/recheck', { method: 'POST' })
+  })
+
+  // La route est réservée à l'Operator (403 pour un Viewer) : le bouton n'est pas proposé, le bandeau reste affiché.
+  it('Viewer → bandeau rouge affiché, sans « Réessayer »', async () => {
+    signIn('viewer')
+    vi.mocked(apiFetch).mockImplementation(() => jsonResponse({ ...STATUS_DEFAULTS, status: 'unreachable' }))
+    renderBanner()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Portainer est injoignable/)
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument()
+  })
+
+  it('Admin → « Réessayer » proposé', async () => {
+    signIn('admin')
+    vi.mocked(apiFetch).mockImplementation(() => jsonResponse({ ...STATUS_DEFAULTS, status: 'unreachable' }))
+    renderBanner()
+
+    expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeInTheDocument()
   })
 })
 

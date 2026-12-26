@@ -25,3 +25,7 @@ docs/
 .prettierrc
 .eslintrc.json
 vitest.config.ts
+# Fichiers locaux du mainteneur, ignorés par git : jamais dans le contexte de build.
+cookies.txt
+graphify-out/
+.claude/

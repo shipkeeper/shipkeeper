@@ -69,19 +69,22 @@ Règles de la conception B (`docs/dev/design-b-deploy-tracking.md`), à respecte
   de ShipKeeper : une horloge en retard produirait un faux succès.
 
 ## Pino redaction (obligatoire)
+Liste unique : `REDACT_PATHS` (`backend/logger.ts`), vérifiée telle quelle par `backend/__tests__/logger.test.ts`.
 ```typescript
-const logger = pino({
-  redact: {
-    paths: [
-      'req.headers["x-api-key"]',
-      'req.headers["authorization"]',
-      'req.headers["x-proxy-auth-secret"]',
-      '*.apiKey', '*.api_key', '*.token', '*.password', '*.secret'
-    ],
-    censor: '[REDACTED]'
-  }
-})
+export const REDACT_PATHS = [
+  'req.headers["x-api-key"]',
+  'req.headers["authorization"]',
+  'req.headers["x-proxy-auth-secret"]',
+  'req.headers.cookie', 'res.headers["set-cookie"]',
+  '*.apiKey', '*.api_key', '*.token', '*.password', '*.secret',
+  '*.cookie', '*.cookies', '*.access_token', '*.refresh_token',
+  'cookie', 'cookies', 'access_token', 'refresh_token',
+]
+const logger = pino({ redact: { paths: REDACT_PATHS, censor: '[REDACTED]' } })
 ```
+Aucun journal ne contient aujourd'hui d'en-tête ni de cookie (pas de pino-http) : les chemins des cookies de
+session (`access_token`, `refresh_token`) sont une protection préventive. Un joker `*.x` ne couvre qu'un niveau sous
+la racine, d'où les mêmes noms listés aussi à la racine.
 
 ## Auth
 - Hash : scrypt (pas bcrypt, pas md5)
@@ -249,7 +252,9 @@ totalement l'accès légitime.
 
 **Statut : ✅ corrigé.** `users.failed_login_attempts` / `users.next_attempt_at` (INTEGER
 secondes Unix, migration `0014_users_login_backoff.sql`). `POST /api/auth/login` : fast-path
-401 générique sans `verifyPassword` si `next_attempt_at` est dans le futur ; sinon vérification
+401 générique si `next_attempt_at` est dans le futur, sans vérifier le mot de passe du compte ni
+toucher au compteur ou au délai, mais après un `verifyPassword` contre le `dummyHash` (même coût
+scrypt que les autres chemins, cf. note ci-dessous) ; sinon vérification
 normale (dummyHash conservé pour un username inexistant - cf. note ci-dessous) ; sur échec,
 incrément et calcul de `next_attempt_at = now + min(2^(attempts-1), 60)` **dans une transaction
 Kysely qui relit `failed_login_attempts`**, pas sur la valeur lue par le SELECT initial du
@@ -268,19 +273,25 @@ ne doit jamais laisser un compte verrouillé indéfiniment - sinon DoS ciblé pa
 de la Map une fois la file vide, perdu au redémarrage (assumé, même nature que le token de
 setup du finding #1).
 
-**Note sur le username inexistant** : contrairement au libellé initial de l'audit, un username
-inexistant continue d'appeler `verifyPassword` contre le `dummyHash` existant plutôt que de
-court-circuiter comme le backoff - un username sans ligne `users` n'a nulle part où stocker
-`next_attempt_at`. Le skipper réintroduirait l'oracle de timing (énumération de username) que le
-`dummyHash` préexistant empêche déjà. L'indistinguabilité de timing à préserver est
-"compte inexistant" vs "mauvais mot de passe" (toutes deux payent scrypt), pas "compte
-inexistant" vs "backoff".
+**Note sur le username inexistant et le backoff** : contrairement au libellé initial de
+l'audit, un username inexistant continue d'appeler `verifyPassword` contre le `dummyHash` - un
+username sans ligne `users` n'a nulle part où stocker `next_attempt_at`, il n'est donc jamais en
+backoff. Le skipper réintroduirait l'oracle de timing (énumération de username) que le
+`dummyHash` empêche. Les trois chemins 401 doivent rester indistinguables deux à deux : compte
+inexistant, mauvais mot de passe, compte en backoff. La paire « inexistant / en backoff » a
+longtemps été jugée sans objet, à tort : l'attaquant déclenche lui-même le backoff d'un compte
+existant avec un premier mauvais mot de passe. Tant que le fast-path répondait sans scrypt (en
+quelques ms, contre ~200 ms), deux mauvais mots de passe coup sur coup suffisaient à savoir si un
+username existe. Corrigé en 1.0.2 : le fast-path paie le même scrypt contre le `dummyHash`.
+Conséquence : chaque requête de connexion coûte un scrypt, backoff compris, et `authLimiter`
+(10 requêtes / 15 min / IP) devient la seule borne de ce coût CPU.
 
-Tests de non-régression (`backend/__tests__/routes/auth.login.test.ts`) : **compte inexistant
-vs compte existant + mauvais mot de passe indistinguables en timing** (les deux appellent
-`verifyPassword` et payent le coût scrypt complet - c'est la paire réellement garantie, pas
-"compte inexistant vs backoff", cf. note ci-dessus) ; compte en backoff → rapide, `verifyPassword`
-jamais appelée ; escalade correcte du délai sur deux échecs successifs avec backoff
+Tests de non-régression (`backend/__tests__/routes/auth.login.test.ts`) : **compte inexistant,
+mauvais mot de passe et compte en backoff indistinguables** (vérifié par construction, sans
+chronomètre : chacun appelle scrypt exactement une fois avec les mêmes arguments, et statut,
+corps et en-têtes hors `Date` sont identiques) ; compte en backoff → 401 même avec le bon mot de
+passe, `verifyPassword` appelée une seule fois et contre le `dummyHash`, compteur et délai
+inchangés ; escalade correcte du délai sur deux échecs successifs avec backoff
 court-circuité entre les deux (isole le calcul dans la transaction du comportement du
 fast-path) ; rafale concurrente sur le même compte sans corruption du compteur ; sérialisation
 réelle du mutex vérifiée par compteur d'appels concurrents à `verifyPassword` (jamais plus d'un
@@ -357,28 +368,68 @@ Relevé du 2026-12-07, avant et après mise à jour sans version majeure :
 
 Total : 4 élevées avant, 1 élevée après (zod), aucune critique.
 
+Relevé du 2026-12-19 (1.0.2), alertes Dependabot du dépôt public de portée `runtime` :
+
+| Paquet | Avis | Avant | Après |
+|---|---|---|---|
+| semver (direct, et via jsonwebtoken 9.0.3) | GHSA-rfgr-cjwv-66j6 (CVE-2026-137201), CPU quadratique à l'analyse d'une plage | 7.8.5, moyenne | 7.8.6, corrigé |
+| zod | GHSA-mrhx-c7xc-m3w5 (CVE-2023-54404) | 3.25.76, élevée | inchangé, analyse ci-dessous |
+
+semver n'était pas exploitable non plus : l'avis vise les API de plage (`new Range()`, `validRange()`, `satisfies()`,
+`maxSatisfying()`, `minSatisfying()`) sur une chaîne non fiable. Le code n'appelle que `coerce`, `valid`, `gt` et
+`gte` (`backend/services/imageVersion.ts:105`, `:135`, `backend/services/portainer.ts:226`,
+`backend/services/deployOutcome.ts:169-171`, `backend/services/portainerCompatibility.ts:32-55`). jsonwebtoken 9.0.3
+appelle bien `satisfies()`, mais seulement sur `process.version`, avec une plage constante écrite dans son code et
+évaluée une fois au chargement (`node_modules/jsonwebtoken/lib/asymmetricKeyDetailsSupported.js:3`, `>=15.7.0` ;
+`psSupported.js:3`, `^6.12.0 || >=8.0.0` ; `rsaPssKeyDetailsSupported.js:3`, `>=16.9.0`) : aucune chaîne venue
+d'une requête n'y passe. Mise à jour faite parce qu'elle ne coûte qu'un patch.
+
 ### zod : GHSA-mrhx-c7xc-m3w5, non exploitable dans ShipKeeper
 
-**Avis** (publié le 2026-10-01, CVSS 7.5, `AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H`, CWE-770) : en validant un tableau
-sans borne de longueur, zod accumule une erreur par élément invalide, sans plafond ni arrêt anticipé. Un tableau
-assez grand épuise la mémoire du processus. Plage vulnérable `< 4.6.6`. Le correctif n'existe qu'en zod 4, une
-version majeure : migration après la V1.
+**Avis** (GHSA-mrhx-c7xc-m3w5, CVE-2023-54404, publié le 2026-10-01, CVSS 7.5,
+`AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H`, CWE-770, origine : colinhacks/zod#1872) : en validant un tableau, zod
+accumule une erreur par élément invalide, sans plafond ni arrêt anticipé. Un tableau assez grand épuise la mémoire
+du processus. Plage vulnérable `< 4.6.6`, zod 3 compris. Le correctif n'existe qu'en zod 4 (4.6.6, `npm audit`
+propose 4.6.7), une version majeure : migration après la V1.
+
+**Vérifié dans la version installée** (zod 3.25.76, `node_modules/zod/v3/types.js`, `ZodArray._parse`, ligne 1747 et
+suivantes) : une borne `.max()` ou `.length()` dépassée ajoute une erreur et marque le résultat invalide, mais
+n'arrête pas le parcours. Chaque élément est ensuite validé (`[...ctx.data].map(...)`), et ses erreurs rejoignent
+`ctx.common.issues`. Une borne de longueur ne protège donc pas : seule la taille des données reçues compte.
 
 **Code concerné** : les seuls schémas contenant un tableau ou un enregistrement (inventaire `grep` de `z.array`,
-`z.record`, `z.tuple`, `z.set` hors tests) sont :
+`z.record`, `z.tuple`, `z.set` hors tests, refait le 2026-12-19) sont :
 
 | Schéma | Données validées | Source |
 |---|---|---|
-| `stackStateSchema.Env` (`backend/services/portainer.ts`) | variables de la stack, relues avant le PUT | réponse de Portainer |
-| `deploymentStatusSchema.DeploymentStatus` (`backend/services/portainer.ts`) | statut d'un déploiement asynchrone | réponse de Portainer |
-| `ComposeFileSchema.services` (`backend/services/composeResolver.ts`) | services du compose | fichier de stack lu dans Portainer |
+| `stackStateSchema.Env` (`backend/services/portainer.ts:462`, validé ligne 491) | variables de la stack, relues avant le PUT | réponse de Portainer |
+| `deploymentStatusSchema.DeploymentStatus` (`backend/services/portainer.ts:528`, validé ligne 638) | statut d'un déploiement asynchrone | réponse de Portainer |
+| `ComposeFileSchema.services` (`backend/services/composeResolver.ts:27`, validé ligne 94) | services du compose | fichier de stack lu dans Portainer |
+
+Inventaire complété le 2026-12-26 avec les schémas qui acceptent une valeur sans en définir la forme (`grep` de
+`z.any(`, `z.unknown(` et `.passthrough(` hors tests). Aucun ne parcourt la valeur reçue, ils sont donc hors du
+périmètre de l'avis : `ZodUnknown._parse` renvoie la donnée telle quelle (`node_modules/zod/v3/types.js:1693-1702`),
+et le mode `passthrough` recopie les clés inconnues sans les valider (`types.js:1967-1973`). Aucun `z.any()`.
+
+| Schéma | Données acceptées sans forme | Source |
+|---|---|---|
+| `ComposeServiceSchema.build` (`backend/services/composeResolver.ts:22`), `z.unknown()` | clé `build:` d'un service, seule sa présence compte | fichier de stack lu dans Portainer |
+| `ComposeServiceSchema` et `ComposeFileSchema` (`composeResolver.ts:24` et `:28`), `.passthrough()` | autres clés du compose (`volumes`, `networks`, `extends`…), jamais lues | fichier de stack lu dans Portainer |
+| `stackStateSchema.GitConfig` et `.AutoUpdate` (`backend/services/portainer.ts:464-465`), `z.unknown()` | configuration Git et mise à jour automatique de la stack | réponse de Portainer |
+
+**Chemin d'exploitation, schéma par schéma** :
+- `Env` : il faudrait une stack aux dizaines de milliers de variables de forme invalide (`value` non chaîne). Portainer
+  ne stocke que des chaînes, et créer ces variables demande le droit de modifier la stack dans Portainer.
+- `DeploymentStatus` : tableau écrit par Portainer lui-même, quelques entrées par déploiement.
+- `services` : `z.record`, hors du périmètre de l'avis (`ZodArray`). Celui qui écrit le compose peut déjà lancer
+  n'importe quel conteneur sur l'hôte, ce qui est bien plus grave qu'arrêter ShipKeeper.
 
 **Exposition réelle** :
 - Aucune entrée HTTP ne contient de tableau : les schémas des routes (`backend/routes/*`, `backend/schemas/*`) et
   de l'environnement (`backend/config/env.ts`) n'ont que des objets, chaînes, nombres et énumérations. Un tableau
   envoyé dans une clé inconnue est retiré par `z.object` sans être parcouru.
 - Sans compte, seules `POST /api/auth/setup`, `/login`, `/refresh` et `/logout` sont joignables ; leur corps est en
-  outre limité à 100 Ko par `express.json()`.
+  outre limité à 100 Ko par `express.json()` (limite par défaut, `backend/index.ts:94`).
 - Les trois schémas concernés lisent des réponses de Portainer, appelé avec la clé API. Fournir un tableau
   démesuré exige de contrôler Portainer, donc déjà les hôtes : hors du modèle de menace.
 

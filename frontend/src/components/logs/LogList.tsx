@@ -64,7 +64,7 @@ function LogRow({ log, locale }: { log: LogEntry; locale: string }) {
         <div className={`flex-shrink-0 ${isScan ? 'text-sky' : 'text-amber'}`}>
           {isScan ? <Search size={14} /> : <Anchor size={14} />}
         </div>
-        <div className="flex-1 min-w-0 flex items-center gap-3">
+        <div className="flex-1 min-w-0 flex flex-wrap items-center gap-x-3 gap-y-0.5">
           <span className={`font-rajdhani font-semibold text-xs uppercase tracking-wide ${statusColor}`}>
             {statusLabel}
           </span>

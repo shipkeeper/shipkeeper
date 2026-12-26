@@ -121,6 +121,13 @@ const rawEnvSchema = z.object({
   PORT: z.coerce.number().positive().default(3000),
   // Anglais par défaut (V1, T12) ; vide (compose, ${DEFAULT_LANGUAGE:-}) = absente.
   DEFAULT_LANGUAGE: z.preprocess(v => (v === '' ? undefined : v), z.enum(['fr', 'en']).default('en')),
+  // Version de l'image, injectée au build (Dockerfile, ARG SHIPKEEPER_VERSION, depuis le tag dans release.yml) ; jamais
+  // saisie à la main. dev hors image publiée, ou un SHA court passé en --build-arg. Une valeur d'une autre forme est
+  // remplacée par dev, jamais affichée : la variable est purement informative, elle n'empêche pas le démarrage (WARN,
+  // voir SHIPKEEPER_VERSION_INVALID plus bas).
+  SHIPKEEPER_VERSION: z
+    .preprocess(v => (v === '' ? undefined : v), z.string().regex(/^(dev|[0-9a-f]{7,40}|\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?)$/).default('dev'))
+    .catch('dev'),
 })
 
 const ENV_VAR_ERROR_CODES: Partial<Record<string, ErrorCode>> = {
@@ -154,6 +161,11 @@ const raw = parsed.data
 // (backend/services/portainerCompatibility.ts). Encore définie (ancien docker-compose ou .env) :
 // simple WARN au démarrage (backend/index.ts), jamais un fatal. Vide = non définie.
 const portainerMinVersionIgnored = Boolean(process.env['PORTAINER_MIN_VERSION'])
+
+// SHIPKEEPER_VERSION définie mais d'une forme inattendue : le schéma l'a remplacée par dev. Signalé par un WARN au
+// démarrage (backend/index.ts), sans la valeur. Vide = non définie.
+const rawShipkeeperVersion = process.env['SHIPKEEPER_VERSION']
+const shipkeeperVersionInvalid = Boolean(rawShipkeeperVersion) && rawShipkeeperVersion !== raw.SHIPKEEPER_VERSION
 
 // Placeholder detection on required fields
 checkPlaceholder('PORTAINER_URL', raw.PORTAINER_URL)
@@ -265,6 +277,7 @@ export const env = {
   EXTERNAL_TLS_ENABLED: externalTlsEnabled,
   EXTERNAL_TLS_ENABLED_EXPLICIT: externalTlsEnabledExplicit,
   PORTAINER_MIN_VERSION_IGNORED: portainerMinVersionIgnored,
+  SHIPKEEPER_VERSION_INVALID: shipkeeperVersionInvalid,
 }
 export type Env = typeof env
 

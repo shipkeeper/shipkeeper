@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { setUserLanguage } from '../../i18n'
 
 export function LanguageBlock() {
   const { t, i18n } = useTranslation()
@@ -21,7 +22,7 @@ export function LanguageBlock() {
               key={value}
               type="button"
               onClick={() => {
-                void i18n.changeLanguage(value)
+                void setUserLanguage(value)
               }}
               className={[
                 'px-5 py-2 rounded-lg border font-rajdhani font-semibold text-sm uppercase tracking-wide transition-colors',

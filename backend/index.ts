@@ -19,6 +19,7 @@ import { imagesRouter } from './routes/images'
 import { jobsRouter } from './routes/jobs'
 import { settingsRouter } from './routes/settings'
 import { logsRouter } from './routes/logs'
+import { aboutRouter } from './routes/about'
 import { scanRouter } from './routes/scan'
 import { portainerRouter } from './routes/portainer'
 import { requireAuth } from './middleware/auth'
@@ -68,6 +69,11 @@ const STARTUP_WARNINGS: { missing: () => boolean; message: string }[] = [
     missing: () => env.PORTAINER_MIN_VERSION_IGNORED,
     message:
       'PORTAINER_MIN_VERSION is no longer used and is ignored - the minimum Portainer version is built into ShipKeeper. Remove it from your .env or docker-compose.',
+  },
+  // Valeur jamais reprise dans le message : elle vient de l'environnement du conteneur, pas de ShipKeeper.
+  {
+    missing: () => env.SHIPKEEPER_VERSION_INVALID,
+    message: 'SHIPKEEPER_VERSION invalide, remplacée par dev',
   },
   {
     missing: () => !isDockerhubConfigured(env),
@@ -121,6 +127,7 @@ export function createApp(frontendDist = path.join(__dirname, '../public')): exp
   app.use('/api', logsRouter)
   app.use('/api', scanRouter)
   app.use('/api', portainerRouter)
+  app.use('/api', aboutRouter)
 
   if (env.NODE_ENV === 'production') {
     app.use(express.static(frontendDist))

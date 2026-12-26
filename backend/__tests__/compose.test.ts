@@ -125,3 +125,13 @@ describe('anglais par défaut sans DEFAULT_LANGUAGE (T12)', () => {
     expect(NOTIFICATION_TEXTS[env.DEFAULT_LANGUAGE].deploySuccessTitle).toBe('ShipKeeper - Stack anchored')
   })
 })
+
+describe('docker-compose.yml : durcissement du conteneur', () => {
+  const service = (load(readFileSync(join(__dirname, '../../docker-compose.yml'), 'utf-8')) as {
+    services: { shipkeeper: { security_opt?: unknown } }
+  }).services.shipkeeper
+
+  it('security_opt no-new-privileges:true (aucune élévation de privilèges, l\'entrypoint démarre déjà en root)', () => {
+    expect(service.security_opt).toEqual(['no-new-privileges:true'])
+  })
+})

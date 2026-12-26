@@ -100,6 +100,28 @@ describe('env config', () => {
     expect(env.DEFAULT_LANGUAGE).toBe(expected)
   })
 
+  it.each([
+    { title: 'absente', value: undefined, expected: 'dev', invalid: false },
+    { title: 'vide', value: '', expected: 'dev', invalid: false },
+    { title: 'dev', value: 'dev', expected: 'dev', invalid: false },
+    { title: 'semver', value: '1.0.2', expected: '1.0.2', invalid: false },
+    { title: 'pré-version', value: '1.1.0-rc.1', expected: '1.1.0-rc.1', invalid: false },
+    { title: 'SHA court', value: 'bc36285', expected: 'bc36285', invalid: false },
+    { title: 'préfixée par v', value: 'v1.0.2', expected: 'dev', invalid: true },
+    { title: 'latest', value: 'latest', expected: 'dev', invalid: true },
+    { title: 'balise HTML', value: '<img src=x>', expected: 'dev', invalid: true },
+    { title: 'SHA trop court', value: 'bc362', expected: 'dev', invalid: true },
+  ])('SHIPKEEPER_VERSION $title → $expected, signalée invalide=$invalid (remplacée, jamais bloquante)', async ({ value, expected, invalid }) => {
+    if (value === undefined) delete process.env.SHIPKEEPER_VERSION
+    else process.env.SHIPKEEPER_VERSION = value
+
+    const { env } = await import('../config/env')
+    expect(env.SHIPKEEPER_VERSION).toBe(expected)
+    expect(env.SHIPKEEPER_VERSION_INVALID).toBe(invalid)
+    // La valeur refusée n'est reprise nulle part dans la configuration exportée.
+    if (invalid && value !== undefined) expect(JSON.stringify(env)).not.toContain(value)
+  })
+
   describe('AUTH_SECRET : 64 caractères minimum (T6)', () => {
     // Valeur reconnaissable : elle ne doit jamais apparaître dans le message.
     const SHORT = `S3CRET-${'x'.repeat(56)}`

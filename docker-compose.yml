@@ -3,6 +3,10 @@ services:
     image: ghcr.io/shipkeeper/shipkeeper:latest
     container_name: shipkeeper
     restart: unless-stopped
+    # Aucun processus du conteneur ne peut gagner de privilèges (setuid, setgid, capacités de fichier) ; l'image n'a de
+    # toute façon plus aucun binaire setuid ou setgid.
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "3456:3000"
     volumes:

@@ -3,6 +3,10 @@ import path from 'path'
 
 export default defineConfig({
   test: {
+    // Workers partagés par les deux projets (backend et frontend) : la moitié des cœurs logiques. Par défaut, Vitest en
+    // prend tous sauf un (11 sur 12) ; les hachages scrypt des tests d'authentification, en parallèle avec les workers
+    // jsdom, faisaient monter la charge au-delà de 50 et dépasser les délais. Mesuré : 6 workers, plus rapide et sans échec.
+    maxWorkers: '50%',
     // Vitest 4 ne lit plus vitest.workspace.ts : les deux suites sont déclarées ici.
     projects: [
       {

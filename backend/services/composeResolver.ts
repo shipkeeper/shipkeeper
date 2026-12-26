@@ -255,6 +255,12 @@ export interface EffectiveImageRef {
   resolved: boolean
 }
 
+// Pure digest that stays untracked: debug only, as this runs on every dashboard refresh. The reason a
+// resolution failed is logged at warn by resolveInner, once per container while the result is cached.
+function logUntrackedPureDigest(image: string, reason: 'no-stack-or-service' | 'unresolved'): void {
+  logger.debug({ image, reason }, 'Image reference is a pure digest with no repository - treating as untracked')
+}
+
 // Single seam both scanner.ts (write path) and routes/stacks.ts (read path) go through to
 // turn a possibly-dangling image into the ref actually used for cache keys/registry lookups -
 // keeps the "detect dangling → resolve via compose → recompute ref" sequence in one place
@@ -272,11 +278,13 @@ export async function resolveEffectiveImageRef(
   const ref = normalizeImageRef(image)
 
   if ((!ref.isUntracked && ref.digest === null) || portainerStackId === null || !composeService) {
+    if (ref.isUntracked) logUntrackedPureDigest(image, 'no-stack-or-service')
     return { image, ref, resolutionAttempted: false, resolved: false }
   }
 
   const resolvedImage = await resolveDanglingImage(portainerStackId, composeService, containerId, image)
   if (resolvedImage === null) {
+    if (ref.isUntracked) logUntrackedPureDigest(image, 'unresolved')
     return { image, ref, resolutionAttempted: true, resolved: false }
   }
 
