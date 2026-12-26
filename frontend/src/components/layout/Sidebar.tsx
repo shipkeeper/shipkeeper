@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -7,10 +8,15 @@ import {
 } from 'lucide-react'
 import { useAuthStore } from '../../stores/auth'
 import { apiFetch } from '../../lib/api'
+import { useAbout } from '../../hooks/useAbout'
+import { VersionLabel, formatVersion } from './VersionLabel'
+import { isNarrowScreen } from '../../lib/narrowScreen'
 
 interface SidebarProps {
   collapsed: boolean
   onToggle: () => void
+  // Ferme la sidebar superposée sur écran étroit, sans mémoriser de choix (voir Layout.tsx).
+  onDismiss: () => void
 }
 
 interface NavItem {
@@ -26,9 +32,27 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/settings',    icon: Settings,         labelKey: 'nav.settings' },
 ]
 
-export function Sidebar({ collapsed, onToggle }: SidebarProps) {
+export function Sidebar({ collapsed, onToggle, onDismiss }: SidebarProps) {
   const { t } = useTranslation()
   const user = useAuthStore(s => s.user)
+  const { data: about } = useAbout()
+  const toggleRef = useRef<HTMLButtonElement>(null)
+
+  // Fond ou Échap : ferme le menu superposé et rend le focus au bouton qui le rouvre. Sans effet sur grand écran.
+  const dismissOverlay = useCallback(() => {
+    if (!isNarrowScreen()) return
+    onDismiss()
+    toggleRef.current?.focus()
+  }, [onDismiss])
+
+  useEffect(() => {
+    if (collapsed) return
+    const closeOnEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') dismissOverlay()
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => { document.removeEventListener('keydown', closeOnEscape) }
+  }, [collapsed, dismissOverlay])
 
   const handleLogout = () => {
     void (async () => {
@@ -57,19 +81,42 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         : 'text-[#2A4A6A] dark:text-ship-secondary hover:text-surface-primary dark:hover:text-ship-primary hover:bg-[#C8DFF0] dark:hover:bg-surface-card font-rajdhani'
     }`
 
+  // Sous sm, la sidebar dépliée se superpose au contenu (fixed) au lieu de le réduire : sinon le contenu n'aurait plus
+  // que 182 px à 390 px de large. Un espaceur garde dans le flux la place de la sidebar repliée.
   return (
+    <>
+    {!collapsed && <div aria-hidden="true" className="w-16 shrink-0 sm:hidden" />}
     <aside
       className={`shrink-0 border-r border-[#B0C8DC] dark:border-border-subtle bg-[#EBF2F8] dark:bg-surface-deep flex flex-col transition-all duration-200 ${
-        collapsed ? 'w-16' : 'w-52'
+        collapsed ? 'w-16' : 'w-52 max-sm:fixed max-sm:inset-y-0 max-sm:left-0 max-sm:z-40 max-sm:shadow-xl'
       }`}
     >
-      {/* Logo */}
-      <div className={`flex items-center border-b border-[#B0C8DC] dark:border-border-subtle px-4 py-5 ${
+      {/* Logo, puis la version. h-16 comme la barre de titre (Topbar.tsx), pour aligner leurs bordures. Repliée : la
+          version reste lisible dans le title de l'ancre et sur la page Compte. */}
+      <div className={`flex h-16 items-center border-b border-[#B0C8DC] dark:border-border-subtle px-4 ${
         collapsed ? 'justify-center' : 'gap-2'
       }`}>
-        <Anchor size={20} className="text-amber shrink-0" />
-        {!collapsed && (
-          <span className="text-lg font-bold font-rajdhani text-amber tracking-wide">ShipKeeper</span>
+        {collapsed ? (
+          <span
+            role="img"
+            title={about ? `ShipKeeper ${formatVersion(about.version)}` : 'ShipKeeper'}
+            aria-label={about ? `ShipKeeper ${formatVersion(about.version)}` : 'ShipKeeper'}
+          >
+            <Anchor size={20} className="text-amber shrink-0" aria-hidden="true" />
+          </span>
+        ) : (
+          <>
+            <Anchor size={20} className="text-amber shrink-0" />
+            <div className="flex min-w-0 flex-col leading-tight">
+              <span className="text-lg font-bold font-rajdhani text-amber tracking-wide">ShipKeeper</span>
+              {about && (
+                <VersionLabel
+                  version={about.version}
+                  className="text-xs text-ship-tertiary hover:text-surface-primary dark:hover:text-ship-primary"
+                />
+              )}
+            </div>
+          </>
         )}
       </div>
 
@@ -137,6 +184,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           </div>
         )}
         <button
+          ref={toggleRef}
           type="button"
           onClick={onToggle}
           className="flex w-full items-center justify-center border-t border-[#B0C8DC] dark:border-border-subtle py-2
@@ -147,5 +195,15 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         </button>
       </div>
     </aside>
+    {/* Fond assombri du menu superposé (sous sm) : après la sidebar dans l'ordre de tabulation. */}
+    {!collapsed && (
+      <button
+        type="button"
+        onClick={dismissOverlay}
+        aria-label={t('nav.closeMenu')}
+        className="fixed inset-0 z-30 bg-black/50 sm:hidden focus:outline-hidden"
+      />
+    )}
+    </>
   )
 }

@@ -34,7 +34,7 @@ export function LogFilters({
   return (
     <div className="flex flex-wrap items-center gap-3">
       {/* Type filter - button group */}
-      <div className="flex rounded-lg border border-[#B0C8DC] dark:border-border-subtle overflow-hidden">
+      <div className="flex max-w-full flex-wrap rounded-lg border border-[#B0C8DC] dark:border-border-subtle overflow-hidden">
         {types.map(({ value, label }) => (
           <button
             key={value}
@@ -56,7 +56,7 @@ export function LogFilters({
       <select
         value={envFilter ?? ''}
         onChange={e => { onEnvChange(e.target.value ? parseInt(e.target.value, 10) : null) }}
-        className="rounded-lg border border-[#B0C8DC] dark:border-border-subtle bg-[#D6E4EF] dark:bg-surface-primary px-3 py-1.5 text-xs text-[#0D1B2A] dark:text-ship-primary font-rajdhani focus:outline-none focus:ring-2 focus:ring-amber"
+        className="min-w-0 max-w-full truncate rounded-lg border border-[#B0C8DC] dark:border-border-subtle bg-[#D6E4EF] dark:bg-surface-primary px-3 py-1.5 text-xs text-[#0D1B2A] dark:text-ship-primary font-rajdhani focus:outline-none focus:ring-2 focus:ring-amber"
         aria-label={t('logs.filterEnvironment')}
       >
         <option value="">{t('logs.allEnvironments')}</option>
@@ -69,7 +69,7 @@ export function LogFilters({
       <select
         value={stackFilter}
         onChange={e => { onStackChange(e.target.value) }}
-        className="rounded-lg border border-[#B0C8DC] dark:border-border-subtle bg-[#D6E4EF] dark:bg-surface-primary px-3 py-1.5 text-xs text-[#0D1B2A] dark:text-ship-primary font-rajdhani focus:outline-none focus:ring-2 focus:ring-amber"
+        className="min-w-0 max-w-full truncate rounded-lg border border-[#B0C8DC] dark:border-border-subtle bg-[#D6E4EF] dark:bg-surface-primary px-3 py-1.5 text-xs text-[#0D1B2A] dark:text-ship-primary font-rajdhani focus:outline-none focus:ring-2 focus:ring-amber"
         aria-label={t('logs.filterStack')}
       >
         <option value="">{t('logs.allStacks')}</option>
@@ -82,7 +82,7 @@ export function LogFilters({
       <select
         value={actorFilter}
         onChange={e => { onActorChange(e.target.value) }}
-        className="rounded-lg border border-[#B0C8DC] dark:border-border-subtle bg-[#D6E4EF] dark:bg-surface-primary px-3 py-1.5 text-xs text-[#0D1B2A] dark:text-ship-primary font-rajdhani focus:outline-none focus:ring-2 focus:ring-amber"
+        className="min-w-0 max-w-full truncate rounded-lg border border-[#B0C8DC] dark:border-border-subtle bg-[#D6E4EF] dark:bg-surface-primary px-3 py-1.5 text-xs text-[#0D1B2A] dark:text-ship-primary font-rajdhani focus:outline-none focus:ring-2 focus:ring-amber"
         aria-label={t('logs.filterActor')}
       >
         <option value="">{t('logs.allActors')}</option>

@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useChangePassword } from '../hooks/useChangePassword'
 import { ConfirmActionModal } from '../components/ui/ConfirmActionModal'
+import { VersionLabel } from '../components/layout/VersionLabel'
+import { useAbout } from '../hooks/useAbout'
 
 export function Account() {
   const { t } = useTranslation()
@@ -11,6 +13,7 @@ export function Account() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [mismatch, setMismatch] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
+  const { data: about } = useAbout()
 
   const clearPasswordFields = () => {
     setCurrentPassword('')
@@ -121,6 +124,19 @@ export function Account() {
           </button>
         </div>
       </form>
+
+      {/* Version : ici pour tous les rôles (Administration est réservée aux admins), et lisible sidebar repliée. */}
+      {about && (
+        <section className="border-t border-border-subtle pt-6">
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-[#2F5470] dark:text-ship-secondary">
+            {t('about.title')}
+          </h2>
+          <dl className="flex gap-2 text-sm">
+            <dt className="text-ship-secondary">{t('about.version')}</dt>
+            <dd className="text-ship-primary"><VersionLabel version={about.version} className="text-amber" /></dd>
+          </dl>
+        </section>
+      )}
 
       {showConfirm && (
         <ConfirmActionModal

@@ -61,7 +61,7 @@ export function Dashboard() {
   }
 
   return (
-    <div className="px-6 py-6">
+    <div className="px-4 py-6 sm:px-6">
       {/* Environment selector */}
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <label htmlFor="env-select" className="text-xs font-rajdhani font-semibold uppercase tracking-wide text-ship-secondary">
@@ -138,7 +138,7 @@ export function Dashboard() {
                 <h2 className="mb-3 text-xs font-rajdhani font-semibold text-ship-secondary uppercase tracking-wide">
                   {env.name}
                 </h2>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start">
                   {envStacks.map(stack => (
                     <StackCard
                       key={stack.id ?? stack.name}
@@ -167,7 +167,7 @@ export function Dashboard() {
         <EmptyState />
       )}
       {selectedEnvId !== null && !stacksLoading && stacks !== undefined && stacks.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start">
           {stacks.map(stack => (
             <StackCard
               key={stack.id ?? stack.name}

@@ -91,3 +91,16 @@ describe('Login - toast EXTERNAL_TLS_ENABLED (Operator/Admin, login réel unique
     expect(addToast).not.toHaveBeenCalled()
   })
 })
+
+describe('Login - version jamais demandée avant la connexion', () => {
+  it("affichage et soumission de la page de connexion → aucun appel à /api/about", async () => {
+    mockLoginResponse({ user: { id: '1', username: 'admin', role: 'admin' }, externalTlsEnabledExplicit: true })
+    renderLogin()
+    await submitLogin()
+    await waitFor(() => { expect(screen.getByText('Home Page')).toBeInTheDocument() })
+
+    const urls = vi.mocked(fetch).mock.calls.map(([input]) => (input instanceof Request ? input.url : input.toString()))
+    expect(urls.length).toBeGreaterThan(0)
+    expect(urls.some(url => url.includes('/api/about'))).toBe(false)
+  })
+})

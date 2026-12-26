@@ -190,6 +190,41 @@ describe('scrypt N=2^14, r=8, p=5, paramètres stockés (T9)', () => {
   })
 })
 
+// Coût du haché factice vérifié par construction (et non chronométré) : passwordHashNeedsUpgrade renvoie aussi false
+// pour un haché illisible, auquel cas verifyPassword refuserait sans lancer scrypt et la réponse serait plus rapide
+// pour un compte inexistant. Ici, vérifier le haché factice appelle scrypt exactement comme hashPassword pour un vrai
+// compte : même longueur de sel, même longueur de clé, mêmes paramètres (N, r, p, maxmem).
+describe('haché factice des comptes inexistants : même appel scrypt qu\'un vrai compte', () => {
+  it('verifyPassword(DUMMY_PASSWORD_HASH) appelle scrypt une fois, comme hashPassword', async () => {
+    vi.resetModules()
+    const calls: { saltLength: number; keylen: number; options: unknown }[] = []
+    vi.doMock('node:crypto', async importOriginal => {
+      const actual = await importOriginal<typeof import('node:crypto')>()
+      return {
+        ...actual,
+        scrypt: (
+          password: string, salt: string, keylen: number, options: import('node:crypto').ScryptOptions,
+          cb: (err: Error | null, derived: Buffer) => void,
+        ) => {
+          calls.push({ saltLength: salt.length, keylen, options })
+          actual.scrypt(password, salt, keylen, options, cb)
+        },
+      }
+    })
+    try {
+      const auth = await import('../../services/auth')
+
+      await auth.hashPassword('Real-Account-Pw1!')
+      await expect(auth.verifyPassword('any-password', auth.DUMMY_PASSWORD_HASH)).resolves.toBe(false)
+
+      expect(calls).toHaveLength(2)
+      expect(calls[1]).toEqual(calls[0])
+    } finally {
+      vi.doUnmock('node:crypto')
+    }
+  })
+})
+
 describe('verifyPassword : échec de scrypt journalisé par le nom de l\'erreur seulement (suite de T9)', () => {
   it('ni mot de passe ni haché dans le journal', async () => {
     vi.resetModules()

@@ -39,6 +39,10 @@ describe('README : compose de l\'étape « Create the stack » identique à dock
     expect(repoCompose.services.shipkeeper.networks).toBeUndefined()
   })
 
+  it('le compose du README garde security_opt no-new-privileges:true', () => {
+    expect(readmeCompose.services.shipkeeper['security_opt']).toEqual(['no-new-privileges:true'])
+  })
+
   it('hors réseau externe et commentaires, les deux compose sont identiques (ordre des variables compris)', () => {
     const { networks: _serviceNetworks, ...service } = readmeCompose.services.shipkeeper
     const { networks: _networks, ...rest } = readmeCompose

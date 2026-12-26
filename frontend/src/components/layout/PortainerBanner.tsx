@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { dateLocale, formatTime } from '../../lib/format'
 import { AlertTriangle, RefreshCw, X } from 'lucide-react'
 import { usePortainerRecheck, usePortainerStatus } from '../../hooks/usePortainerStatus'
+import { useHasMinRole } from '../../hooks/useHasMinRole'
 import type { PortainerStatusResponse } from '../../../../shared/types'
 
 // Fermeture du bandeau « non maintenue » pour la session du navigateur, par version : une
@@ -67,6 +68,8 @@ export function PortainerBanner() {
   const { t, i18n } = useTranslation()
   const { portainer, checkedAt } = usePortainerStatus()
   const { recheck, isRechecking } = usePortainerRecheck()
+  // POST /api/portainer/status/recheck est réservé à l'Operator : un Viewer voit l'état, sans « Réessayer ».
+  const canRecheck = useHasMinRole('operator')
   const [dismissedVersion, setDismissedVersion] = useState(readDismissedVersion)
 
   const banner = pickBanner(portainer)
@@ -106,16 +109,18 @@ export function PortainerBanner() {
       {checkedAt !== null && (
         <span className="text-xs">{t('portainer.banner.lastCheck', { time: formatTime(checkedAt, dateLocale(i18n.language)) })}</span>
       )}
-      <button
-        type="button"
-        onClick={recheck}
-        disabled={isRechecking}
-        className="flex items-center gap-1.5 rounded border border-badge-error-fg px-3 py-1 text-xs font-rajdhani font-semibold uppercase tracking-wide
-          hover:bg-badge-error-fg hover:text-surface-deep disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
-      >
-        <RefreshCw size={12} className={isRechecking ? 'animate-spin' : undefined} />
-        {t('actions.retry')}
-      </button>
+      {canRecheck && (
+        <button
+          type="button"
+          onClick={recheck}
+          disabled={isRechecking}
+          className="flex items-center gap-1.5 rounded border border-badge-error-fg px-3 py-1 text-xs font-rajdhani font-semibold uppercase tracking-wide
+            hover:bg-badge-error-fg hover:text-surface-deep disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
+        >
+          <RefreshCw size={12} className={isRechecking ? 'animate-spin' : undefined} />
+          {t('actions.retry')}
+        </button>
+      )}
     </div>
   )
 }

@@ -9,6 +9,13 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/test-setup.ts'],
+    server: {
+      deps: {
+        // Rechargé par vi.resetModules() (src/i18n/defaultLanguage.test.ts) : le détecteur garde en mémoire son test
+        // de disponibilité du localStorage, qui doit repartir de zéro à chaque cas, comme au chargement d'une page.
+        inline: ['i18next-browser-languagedetector'],
+      },
+    },
   },
   resolve: {
     alias: {

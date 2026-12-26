@@ -40,7 +40,8 @@ containers really run the new image.
    *Error*.
 3. **Hoist**: ShipKeeper asks Portainer to redeploy the stack with a fresh pull. It follows the deployment until the
    containers run the expected image, and reports success, failure or an unproven result. Before sending the
-   redeploy, it logs a reference to the image each service was running, for a manual rollback.
+   redeploy, it logs a reference to the image each service was running, for a manual rollback, and it keeps the
+   previous digest in the hoist history.
 
 Three roles: `admin`, `operator` (scout and hoist), `viewer` (read only).
 
@@ -63,6 +64,9 @@ Three roles: `admin`, `operator` (scout and hoist), `viewer` (read only).
   local network.
 - Over plain HTTP, your password and session cookie travel unencrypted.
 - If you have any doubt about the key, revoke it in Portainer (My account > Access tokens) and create a new one.
+- The image contains no setuid or setgid file, and the compose file sets `no-new-privileges`: no process in the
+  container can gain privileges. The entrypoint starts as root only to apply `PUID` and `PGID` (user, group and
+  owner of the data directory), then runs ShipKeeper as that unprivileged user.
 
 ## Deploy as a Portainer stack
 
@@ -101,6 +105,9 @@ services:
     image: ghcr.io/shipkeeper/shipkeeper:latest
     container_name: shipkeeper
     restart: unless-stopped
+    # No process in the container can gain privileges (setuid, setgid, file capabilities)
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "3456:3000"
     volumes:
@@ -205,9 +212,8 @@ All other settings are optional (add them the same way) and documented in
 If the container keeps restarting, read the same **Logs**: a missing or invalid setting is reported there, starting
 with `[FATAL]`. Fix the variable in **Stacks > shipkeeper > Editor**, then **Update the stack**.
 
-The dashboard marks the `shipkeeper` stack as "This stack". **Do not hoist it from ShipKeeper**: hoisting
-ShipKeeper's own stack has not been tested. Update ShipKeeper from Portainer (see
-[Updating ShipKeeper](#updating-shipkeeper)).
+The dashboard marks the `shipkeeper` stack as "This stack". Update it with its own **HOIST** button or from
+Portainer: see [Updating ShipKeeper](#updating-shipkeeper).
 
 ## Alternative: Docker Compose on the host
 
@@ -342,20 +348,37 @@ replace a backup kept elsewhere.
 
 ## Updating ShipKeeper
 
-Update ShipKeeper from Portainer, not with the HOIST button on its own card: hoisting ShipKeeper's own stack has not
-been tested.
+Update ShipKeeper with ShipKeeper itself or from Portainer. In both cases, the data volume is kept, and the
+`Rollback reference before hoist` lines of the old container's log are lost; the hoist history keeps the previous
+digests (see [Rolling back an update](#rolling-back-an-update)).
 
-1. [Back up the data volume](#back-up-the-data-volume-before-an-update), and note the rollback references you may
-   still need (see below): they are lost when the container is recreated.
+### With ShipKeeper
+
+ShipKeeper can hoist its own stack, the card marked "This stack". In our test, on a real arm64 host, the hoist to
+1.0.1 finished as a success in about 36 seconds, and the stack stayed manageable in Portainer.
+
+1. [Back up the data volume](#back-up-the-data-volume-before-an-update).
+2. Click **HOIST** on the ShipKeeper card. The interface is unavailable while the container restarts. Reload the
+   page once it answers again.
+3. On startup, ShipKeeper resumes the hoist it was running and finishes its verification by itself. Check the
+   result in **Logs**.
+
+If the hoist does not finish, update ShipKeeper from Portainer as described below, and restore the backup if
+needed.
+
+### From Portainer
+
+1. [Back up the data volume](#back-up-the-data-volume-before-an-update).
 2. In Portainer: **Stacks > shipkeeper > Editor**, then **Update the stack**. In the confirmation, turn on
-   **Re-pull image and redeploy**, then **Update**. The data volume is kept.
+   **Re-pull image and redeploy**, then **Update**.
 
 If the stack contains `pull_policy: never` or `pull_policy: missing` (for example left over from a test with a
 locally built image), **Re-pull image** downloads nothing and the update fails with `No such image`. Remove that
 line from the editor, then update again.
 
-With the Docker Compose alternative, run `docker compose pull` then `docker compose up -d` from its directory, after
-the backup.
+### With the Docker Compose alternative
+
+After the backup, run `docker compose pull` then `docker compose up -d` from its directory.
 
 ## Rolling back an update
 
@@ -367,8 +390,12 @@ Logs**, or on the host:
 docker logs shipkeeper 2>&1 | grep 'Rollback reference before hoist'
 ```
 
-These references live only in the container's log: they disappear when the ShipKeeper container is recreated (for
-example by an update). Write them down before updating ShipKeeper.
+These log lines disappear when the ShipKeeper container is recreated (for example by an update). The hoist history
+keeps the previous digest: in **Logs**, click a hoist entry to expand its details. `image_before` is the digest
+(`sha256:…`) that the stack's first service was running before the hoist; put the image repository in front of it
+to get the reference, for example `ghcr.io/acme/app@sha256:…`. It is `null` when Docker does not report the manifest
+digest of running containers (hosts without the containerd image store), and the history is purged after the
+period set in **Settings > Log retention** (90 days by default).
 
 This reference only works **if the registry still serves that digest**, which depends on the registry and on the
 image publisher; nothing guarantees it. Check it first with `docker manifest inspect <previousImage>`. If it no
@@ -394,10 +421,12 @@ Portainer versions from 2.27.0 are accepted but were not tested on a real host f
 - **Git stacks cannot be hoisted** (stacks deployed from a Git repository, or with auto-update in Portainer).
 - **Manual scout and the one-hour cache**: a scout reuses registry answers cached for one hour, so an image pushed
   less than an hour ago may not show up until the cache expires.
-- **Hoisting ShipKeeper's own stack has not been tested** on a real host. Update ShipKeeper from Portainer (see
-  [Updating ShipKeeper](#updating-shipkeeper)).
-- **`DEFAULT_LANGUAGE` only sets the language of notifications.** The interface is in English until you pick a
-  language in Settings, per browser.
+- **Hoisting ShipKeeper's own stack restarts it**: the interface is unavailable during the restart. If that hoist
+  does not finish, update ShipKeeper from Portainer (see [Updating ShipKeeper](#updating-shipkeeper)).
+- **The interface language is chosen per browser.** `DEFAULT_LANGUAGE` sets the language of notifications and of the
+  interface until you pick a language in Settings; that choice is kept in the browser and is not shared between devices.
+  A browser that opened ShipKeeper 1.0.1 or earlier already has a language stored (English, unless you picked one):
+  `DEFAULT_LANGUAGE` does not apply there until you pick a language in Settings once.
 - **A container restarting in a fast loop is sometimes reported as a successful hoist**, when it is seen running
   during the verification.
 - **Private registries are not supported.** Registries are read anonymously; only Docker Hub accepts optional

@@ -9,7 +9,7 @@ vi.mock('../../services/registry', () => ({
 }))
 
 vi.mock('../../logger', () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }))
 
 import { getStackFile } from '../../services/portainer'
@@ -17,6 +17,7 @@ import { logger } from '../../logger'
 import { resolveDanglingImage, resolveEffectiveImageRef } from '../../services/composeResolver'
 
 const mockGetStackFile = getStackFile as ReturnType<typeof vi.fn>
+const mockLoggerDebug = logger.debug as ReturnType<typeof vi.fn>
 const mockLoggerInfo = logger.info as ReturnType<typeof vi.fn>
 const mockLoggerWarn = logger.warn as ReturnType<typeof vi.fn>
 const mockLoggerError = logger.error as ReturnType<typeof vi.fn>
@@ -312,5 +313,64 @@ describe('resolveEffectiveImageRef', () => {
     expect(result.ref.isUntracked).toBe(true)
     expect(result.resolutionAttempted).toBe(true)
     expect(result.resolved).toBe(false)
+  })
+})
+
+// Digest pur laissé non surveillé : journalisé ici, au niveau debug seulement. Avant 1.0.2, normalizeImageRef l'écrivait
+// en info à chaque analyse, soit à chaque GET /api/stacks (environ une ligne par minute en production, conteneur portal).
+describe('resolveEffectiveImageRef : journal d\'un digest pur non résolu', () => {
+  const PURE_DIGEST_MESSAGE = 'Image reference is a pure digest with no repository - treating as untracked'
+
+  it('digest pur sans service compose → une ligne debug (no-stack-or-service), aucune en info', async () => {
+    const rawDigest = 'sha256:' + '2'.repeat(64)
+
+    await resolveEffectiveImageRef(rawDigest, 19, undefined)
+
+    expect(mockLoggerDebug).toHaveBeenCalledTimes(1)
+    expect(mockLoggerDebug).toHaveBeenCalledWith({ image: rawDigest, reason: 'no-stack-or-service' }, PURE_DIGEST_MESSAGE)
+    expect(mockLoggerInfo).not.toHaveBeenCalled()
+  })
+
+  it('digest pur, résolution par le compose en échec → une ligne debug (unresolved), aucune en info', async () => {
+    const rawDigest = 'sha256:' + '3'.repeat(64)
+    mockGetStackFile.mockResolvedValue('services:\n  app:\n    image: nginx:latest\n')
+
+    await resolveEffectiveImageRef(rawDigest, 20, 'plex')
+
+    expect(mockLoggerDebug).toHaveBeenCalledWith({ image: rawDigest, reason: 'unresolved' }, PURE_DIGEST_MESSAGE)
+    expect(mockLoggerInfo).not.toHaveBeenCalled()
+  })
+
+  // Chaque rafraîchissement du tableau de bord rappelle resolveEffectiveImageRef : l'échec structurel est en cache
+  // (cache négatif, CACHE_TTL_MS), son warn n'est donc écrit qu'une fois par conteneur tant que le cache vaut.
+  it('digest pur, échec structurel répété (deux rafraîchissements) → un seul warn, un seul appel Portainer', async () => {
+    const rawDigest = 'sha256:' + '6'.repeat(64)
+    mockGetStackFile.mockResolvedValue('services:\n  app:\n    image: nginx:latest\n')
+
+    await resolveEffectiveImageRef(rawDigest, 24, 'portal', 'container-portal')
+    await resolveEffectiveImageRef(rawDigest, 24, 'portal', 'container-portal')
+
+    expect(mockGetStackFile).toHaveBeenCalledTimes(1)
+    expect(mockLoggerWarn).toHaveBeenCalledTimes(1)
+    expect(mockLoggerDebug).toHaveBeenCalledTimes(2)
+  })
+
+  it('digest pur résolu par le compose → aucune ligne « pure digest »', async () => {
+    const rawDigest = 'sha256:' + '4'.repeat(64)
+    mockGetStackFile.mockResolvedValue('services:\n  plex:\n    image: plexinc/pms-docker:latest\n')
+
+    await resolveEffectiveImageRef(rawDigest, 21, 'plex')
+
+    expect(mockLoggerDebug).not.toHaveBeenCalled()
+    expect(JSON.stringify(mockLoggerInfo.mock.calls)).not.toContain('pure digest')
+  })
+
+  it('image normale, ou depot@sha256 non résolu → aucune ligne « pure digest »', async () => {
+    mockGetStackFile.mockResolvedValue('services:\n  app:\n    image: nginx:latest\n')
+
+    await resolveEffectiveImageRef('nginx:latest', 22, 'web')
+    await resolveEffectiveImageRef(`myorg/app@sha256:${'5'.repeat(64)}`, 23, 'missing')
+
+    expect(mockLoggerDebug).not.toHaveBeenCalled()
   })
 })

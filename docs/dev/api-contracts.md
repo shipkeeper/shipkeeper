@@ -164,7 +164,7 @@ GET /api/health/status            ← AUTH requis (operator+)
   }
 ```
 
-### Portainer (authentifié, tous rôles - servis depuis le cache)
+### Portainer (authentifié - GET tous rôles, servi depuis le cache ; POST recheck operator)
 ```
 GET /api/portainer/status
   200: {
@@ -178,10 +178,22 @@ GET /api/portainer/status
   }
        - aucun appel vers Portainer ; absent de /api/config/public
 
-POST /api/portainer/status/recheck          ← bouton « Réessayer »
+POST /api/portainer/status/recheck          ← bouton « Réessayer » (operator, masqué pour un viewer)
   200: même forme que GET /api/portainer/status
        - revérifie Portainer, sauf si le dernier résultat a moins de
          PORTAINER_RECHECK_MIN_INTERVAL_MS (15 s) : il est alors renvoyé tel quel
+  403: viewer - aucune revérification, aucun appel vers Portainer
+```
+
+### À propos (authentifié, tous rôles)
+```
+GET /api/about
+  200: { version: string }   // '1.0.2' (image publiée), 'dev' ou un SHA court (build locale)
+       - SHIPKEEPER_VERSION, injectée au build depuis le tag (Dockerfile, release.yml) ;
+         une valeur d'une autre forme est remplacée par 'dev'
+       - jamais exposée sans session : absente de /health, de /api/config/public et du
+         bundle frontend (public)
+  401: sans session
 ```
 
 ### Logs

@@ -8,6 +8,11 @@ vi.mock('../lib/api', () => ({
   apiFetch: vi.fn(),
 }))
 
+// La version (GET /api/about) a son propre hook : mocké ici pour que les compteurs d'appels à apiFetch ne
+// concernent que le changement de mot de passe.
+let mockAbout: { version: string } | undefined
+vi.mock('../hooks/useAbout', () => ({ useAbout: () => ({ data: mockAbout }) }))
+
 import { apiFetch } from '../lib/api'
 
 function renderAccount() {
@@ -31,6 +36,7 @@ describe('Account - changement de mot de passe self-service', () => {
   beforeEach(() => {
     vi.mocked(apiFetch).mockReset()
     assignMock.mockClear()
+    mockAbout = undefined
     Object.defineProperty(window, 'location', {
       value: { assign: assignMock },
       writable: true,
@@ -82,5 +88,31 @@ describe('Account - changement de mot de passe self-service', () => {
 
     await waitFor(() => { expect(screen.getByText(/mot de passe actuel incorrect/i)).toBeInTheDocument() })
     expect(assignMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('Account - version (À propos)', () => {
+  beforeEach(() => { mockAbout = undefined })
+
+  it('version publiée → lien vers la release, nouvel onglet, rel="noopener noreferrer"', () => {
+    mockAbout = { version: '1.0.2' }
+    renderAccount()
+    expect(screen.getByRole('heading', { name: /à propos/i })).toBeInTheDocument()
+    const link = screen.getByRole('link', { name: 'v1.0.2' })
+    expect(link).toHaveAttribute('href', 'https://github.com/shipkeeper/shipkeeper/releases/tag/v1.0.2')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it.each(['dev', 'bc36285'])('%s → texte simple, aucun lien (pas de page de release)', version => {
+    mockAbout = { version }
+    renderAccount()
+    expect(screen.getByText(version)).toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('version indisponible → aucune section À propos', () => {
+    renderAccount()
+    expect(screen.queryByRole('heading', { name: /à propos/i })).not.toBeInTheDocument()
   })
 })

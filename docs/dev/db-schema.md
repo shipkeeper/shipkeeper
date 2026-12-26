@@ -82,7 +82,7 @@ Instantané par service, écrit avec `put_sent_at` avant le PUT, puis résultat 
 | expected_manifest_digest | TEXT | Migration `0025`. `remote_digest` connu, écrit seulement si le conteneur avait un `ImageManifestDescriptor` avant le PUT (containerd image store) : comparé au descripteur du conteneur recréé, jamais à son `ImageID` (manifeste ou index). NULL : famille de la config |
 | container_id_after | TEXT | Id relevé à la fin |
 | image_id_after | TEXT | `ImageID` relevé à la fin |
-| outcome | TEXT | pending/updated/recreated/not_recreated/stopped (informatif, jamais une preuve) |
+| outcome | TEXT | pending/updated/recreated/not_recreated/stopped (informatif, jamais une preuve). `pending` reste en fin de job quand aucun relevé des conteneurs n'a suivi le PUT : suivi du déploiement terminé en error ou unknown (E024 par exemple, `deployQueue.ts:541-544`), ou reprise après redémarrage dont le suivi plante (E027). Aucun code ne lit la colonne ; relevé en fin de job prévu en 1.1 |
 
 ### deploy_history
 Une ligne par job, écrite une seule fois par `finishJob` (avec le statut terminal du job).

@@ -1,5 +1,4 @@
 import semver from 'semver'
-import { logger } from '../logger'
 
 export interface ParsedImageRef {
   repository: string
@@ -30,9 +29,11 @@ const DIGEST_ONLY_TAGS = new Set([
 // the `Image` field this way. It cannot be resolved against any registry.
 const PURE_DIGEST_PATTERN = /^sha256:[a-f0-9]{64}$/
 
+// Pure parser, no side effect: called for every container on every dashboard refresh, by the scan and by
+// the background recheck. The "pure digest, treated as untracked" outcome is logged at debug level by the
+// caller that decides it (resolveEffectiveImageRef, composeResolver.ts).
 export function normalizeImageRef(image: string): ParsedImageRef {
   if (PURE_DIGEST_PATTERN.test(image)) {
-    logger.info({ image }, 'Image reference is a pure digest with no repository - treating as untracked')
     return { repository: image, tag: '', digest: image, isUntracked: true, isSingleWordLibraryPrefixed: false }
   }
 

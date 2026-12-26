@@ -9,6 +9,7 @@
     "admin": "Admin",
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
+    "closeMenu": "Close menu",
     "main": "Main navigation"
   },
   "actions": {
@@ -288,6 +289,11 @@
     "error": {
       "invalidCurrentPassword": "Current password is incorrect."
     }
+  },
+  "about": {
+    "title": "About",
+    "version": "Version",
+    "releaseNotes": "Release notes for {{version}} (new tab)"
   },
   "portainer": {
     "banner": {

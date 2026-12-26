@@ -133,10 +133,13 @@ authRouter.post('/login', validate(loginSchema), asyncRoute(async (req, res) => 
       .where('username', '=', username)
       .executeTakeFirst()
 
-    // Backoff par compte (finding #3, audit 2026-07-27) : si le compte est encore en délai,
-    // 401 immédiat sans payer le coût scrypt - le délai est la défense, pas la peine de le doubler.
+    // Backoff par compte (finding #3, audit 2026-07-27) : si le compte est encore en délai, 401 sans vérifier le
+    // mot de passe, sans toucher au compteur ni au délai. Le scrypt contre le haché factice est quand même payé :
+    // sans lui, ce 401 partait en quelques ms, contre ~200 ms pour un compte inexistant, et deux mauvais mots de
+    // passe coup sur coup (le premier déclenche le backoff) suffisaient à savoir si un username existe.
     const nowSeconds = Math.floor(Date.now() / 1000)
     if (row?.next_attempt_at && row.next_attempt_at > nowSeconds) {
+      await verifyPassword(password, DUMMY_PASSWORD_HASH)
       res.status(401).json({ error: 'Invalid credentials' })
       return
     }

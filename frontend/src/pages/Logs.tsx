@@ -33,7 +33,7 @@ export function Logs() {
   const availableStacks = [...new Set((logs ?? []).map(l => l.environment))].sort()
 
   return (
-    <div className="px-6 py-6 min-h-screen bg-[#EBF2F8] dark:bg-surface-deep">
+    <div className="px-4 py-6 sm:px-6">
       <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
         <LogFilters
           typeFilter={typeFilter}

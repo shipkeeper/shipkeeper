@@ -233,7 +233,7 @@ export function StackCard({ stack, canDeploy }: StackCardProps) {
               <Shield size={14} className="text-ship-tertiary shrink-0" />
             </span>
           )}
-          <h3 className="font-rajdhani font-semibold text-surface-primary dark:text-ship-primary wrap-break-word text-base">
+          <h3 className="min-w-0 font-rajdhani font-semibold text-surface-primary dark:text-ship-primary wrap-break-word text-base">
             {stack.name}
           </h3>
         </div>

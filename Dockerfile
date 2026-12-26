@@ -23,11 +23,21 @@ COPY . .
 RUN npm run build
 
 FROM node:24.22.1-alpine AS runtime
+# Version affichée aux utilisateurs connectés (GET /api/about) : passée par release.yml depuis le tag, jamais saisie à la
+# main. dev par défaut ; pour une build locale, --build-arg SHIPKEEPER_VERSION=$(git rev-parse --short HEAD) (.git est
+# exclu du contexte par .dockerignore, le SHA ne peut pas être calculé ici).
+ARG SHIPKEEPER_VERSION=dev
 # Relie le paquet GHCR au dépôt public. Dans l'étape finale : un LABEL des étapes deps et build n'atteint pas l'image.
-LABEL org.opencontainers.image.source="https://github.com/shipkeeper/shipkeeper"
+LABEL org.opencontainers.image.source="https://github.com/shipkeeper/shipkeeper" \
+      org.opencontainers.image.version="${SHIPKEEPER_VERSION}"
 WORKDIR /app
 
+# Bits setuid et setgid retirés juste après l'installation des paquets : shadow apporte passwd, chage, gpasswd, chsh et
+# chfn (setuid root), linux-pam (dépendance de shadow) unix_chkpwd (setgid shadow). ShipKeeper n'en utilise aucun :
+# l'entrypoint tourne déjà en root (groupmod, usermod, chown), puis su-exec abaisse les droits par appels système, sans
+# binaire setuid. Avec security_opt no-new-privileges (docker-compose.yml), ces bits seraient de toute façon ignorés.
 RUN apk add --no-cache su-exec shadow && \
+    find / -xdev -perm /6000 -type f -exec chmod ug-s {} + && \
     addgroup -g 1001 -S shipkeeper && \
     adduser -S -u 1001 -G shipkeeper shipkeeper
 
@@ -38,8 +48,15 @@ RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 RUN mkdir -p /app/data && chown -R shipkeeper:shipkeeper /app/data
 
+# Contrôle bloquant, après la dernière couche qui ajoute des fichiers : la build échoue si un fichier setuid ou setgid
+# subsiste (paquet ajouté plus tard, COPY d'un fichier marqué). Doublé côté CI sur l'image construite (ci.yml).
+RUN if find / -xdev -perm /6000 -type f | grep -q .; then \
+      echo "setuid/setgid files left in the image:" >&2; find / -xdev -perm /6000 -type f >&2; exit 1; \
+    fi
+
 ENV NODE_ENV=production
 ENV PORT=3000
+ENV SHIPKEEPER_VERSION=${SHIPKEEPER_VERSION}
 
 EXPOSE 3000
 

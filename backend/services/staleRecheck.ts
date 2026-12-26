@@ -71,8 +71,11 @@ async function readPortainerSnapshot(environmentId: number): Promise<PortainerSn
 // re-derive isSingleWordLibraryPrefixed correctly (re-normalizing an already-normalized
 // key would wrongly compute it as false, since the repository already contains '/') and
 // to confirm 401/404 against Portainer. Re-resolve the current container to get both.
+// Stacks outside Portainer are skipped, as in the scan (scanner.ts) and on the dashboard (stackView.ts): their
+// images are never compared, so no registry call is made for them, even when an old cache row still matches.
 function findCurrentService(imageName: string, stacks: DiscoveredStack[]): DiscoveredService | null {
   for (const stack of stacks) {
+    if (!stack.isManaged) continue
     for (const service of stack.services) {
       const ref = normalizeImageRef(service.image)
       if (cacheKeyFor(ref) === imageName) {

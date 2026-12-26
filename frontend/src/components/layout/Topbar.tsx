@@ -135,18 +135,22 @@ export function Topbar({ title, logoState, stacksToHoist }: TopbarProps) {
 
   return (
     <>
-      <header className="relative border-b border-border-subtle bg-[#D6E4EF] dark:bg-surface-primary">
+      {/* Au moins h-16, comme le bloc logo de la sidebar (bordures alignées) ; plus haute si le contenu passe sur
+          plusieurs lignes (largeur téléphone), jamais coupée. */}
+      <header className="relative flex min-h-16 flex-col justify-center border-b border-border-subtle bg-[#D6E4EF] dark:bg-surface-primary">
         <ScanProgressBar isScanning={isRunning} hasError={!isRunning && portainerDegraded} />
 
-        <div className="flex items-center justify-between px-6 py-3">
-          <div className="flex items-center">
+        {/* flex-wrap : quand la place manque (390 px, sidebar dépliée), le groupe de droite passe sous le titre au lieu
+            de déborder de la colonne, dont l'overflow-hidden coupait le bouton SONDER. */}
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
+          <div className="flex min-w-0 items-center">
             <h1 className="text-lg font-semibold font-rajdhani text-surface-primary dark:text-ship-primary uppercase tracking-wide">
               {title}
             </h1>
             <TopbarAnchor state={logoState} stacksToHoist={stacksToHoist} />
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
             {lastScanAt !== null && !isRunning && (
               <span className="text-xs text-ship-tertiary">
                 {t('dashboard.lastScan', { date: formatLastScan(lastScanAt, i18n.language) })}
@@ -178,12 +182,13 @@ export function Topbar({ title, logoState, stacksToHoist }: TopbarProps) {
                 type="button"
                 onClick={() => { scan() }}
                 disabled={isRunning}
-                className="flex items-center gap-1.5 rounded border border-border-medium px-3 py-1.5 text-xs font-rajdhani font-semibold
+                title={scoutLabel}
+                className="flex min-w-0 max-w-full items-center gap-1.5 rounded border border-border-medium px-3 py-1.5 text-xs font-rajdhani font-semibold
                   text-ship-secondary hover:border-amber hover:text-amber
                   disabled:cursor-not-allowed disabled:opacity-50 transition-colors uppercase tracking-wide"
               >
-                <Search size={12} />
-                {scoutLabel}
+                <Search size={12} className="shrink-0" />
+                <span className="truncate">{scoutLabel}</span>
               </button>
             )}
           </div>

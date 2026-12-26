@@ -176,6 +176,8 @@ describe('backend/index.ts - WARN services optionnels non configurés au démarr
       shouldWarn: true,
     },
     { envOverrides: { PORTAINER_MIN_VERSION_IGNORED: false }, warnSubstring: 'PORTAINER_MIN_VERSION', shouldWarn: false },
+    { envOverrides: { SHIPKEEPER_VERSION_INVALID: true }, warnSubstring: 'SHIPKEEPER_VERSION invalide, remplacée par dev', shouldWarn: true },
+    { envOverrides: { SHIPKEEPER_VERSION_INVALID: false }, warnSubstring: 'SHIPKEEPER_VERSION', shouldWarn: false },
     { envOverrides: { AIRFLOW_URL: undefined }, warnSubstring: 'Airflow', shouldWarn: false },
     { envOverrides: { AIRFLOW_URL: 'https://airflow.example.com' }, warnSubstring: 'Airflow', shouldWarn: false },
     {

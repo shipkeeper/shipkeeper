@@ -1,17 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import pino from 'pino'
 import { Writable } from 'stream'
-
-const REDACT_PATHS = [
-  'req.headers["x-api-key"]',
-  'req.headers["authorization"]',
-  'req.headers["x-proxy-auth-secret"]',
-  '*.apiKey',
-  '*.api_key',
-  '*.token',
-  '*.password',
-  '*.secret',
-]
+import { REDACT_PATHS } from '../logger'
 
 function createTestLogger() {
   const lines: string[] = []
@@ -73,5 +63,21 @@ describe('logger - redaction', () => {
     const log = JSON.parse(lines[0]) as { req: { headers: Record<string, string> } }
     expect(log.req.headers['x-proxy-auth-secret']).toBe('[REDACTED]')
     expect(lines[0]).not.toContain('super-secret-proxy-value')
+  })
+
+  // Cookies de session : jamais en clair, ni dans l'en-tête reçu, ni dans l'en-tête envoyé, ni sous forme d'objet
+  // (req.cookies de cookie-parser), à la racine comme un niveau en dessous.
+  it.each([
+    { label: 'en-tête Cookie de la requête', entry: { req: { headers: { cookie: 'access_token=canari-cookie-1; refresh_token=canari-cookie-2' } } } },
+    { label: 'en-tête Set-Cookie de la réponse', entry: { res: { headers: { 'set-cookie': ['access_token=canari-cookie-1; HttpOnly'] } } } },
+    { label: 'objet cookies (cookie-parser)', entry: { req: { cookies: { access_token: 'canari-cookie-1', refresh_token: 'canari-cookie-2' } } } },
+    { label: 'jetons un niveau sous la racine', entry: { session: { access_token: 'canari-cookie-1', refresh_token: 'canari-cookie-2' } } },
+    { label: 'jetons et cookie à la racine', entry: { access_token: 'canari-cookie-1', refresh_token: 'canari-cookie-2', cookie: 'canari-cookie-3' } },
+  ])('$label → [REDACTED]', ({ entry }) => {
+    const { logger, lines } = createTestLogger()
+    logger.info(entry, 'test')
+
+    expect(lines[0]).toContain('[REDACTED]')
+    expect(lines[0]).not.toContain('canari-cookie')
   })
 })
